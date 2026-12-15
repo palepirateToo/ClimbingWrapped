@@ -1,0 +1,2439 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Griptonite Wrapped 2026</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- JSZip for client-side Griptonite .zip parsing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <!-- Google Fonts: Space Grotesk & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Space Grotesk', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            charcoal: '#121212',
+            holdBlue: '#38BDF8',
+            holdOrange: '#FF5E1A',
+            holdYellow: '#FACC15',
+            holdMagenta: '#F43F5E',
+            holdTeal: '#2DD4BF',
+            holdPurple: '#A855F7',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #121212;
+      color: #ffffff;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Subtle analog film grain overlay */
+    .grain-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 40;
+      opacity: 0.045;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    /* Thermal Aurora Ribbons (Top & Bottom) */
+    .aurora-ribbon {
+      position: fixed;
+      left: -15%;
+      width: 130%;
+      height: 240px;
+      pointer-events: none;
+      z-index: 1;
+      filter: blur(42px);
+      opacity: 0.65;
+      transition: background 0.9s ease, transform 1.2s ease;
+    }
+
+    .aurora-top {
+      top: -110px;
+      border-radius: 0 0 50% 50%;
+      animation: ribbonFloatTop 11s ease-in-out infinite alternate;
+    }
+
+    .aurora-bottom {
+      bottom: -120px;
+      border-radius: 50% 50% 0 0;
+      animation: ribbonFloatBottom 13s ease-in-out infinite alternate;
+    }
+
+    @keyframes ribbonFloatTop {
+      0% { transform: translateX(-4%) scaleY(0.95) rotate(-1.5deg); }
+      50% { transform: translateX(3%) scaleY(1.08) rotate(1deg); }
+      100% { transform: translateX(-2%) scaleY(1.0) rotate(-0.5deg); }
+    }
+
+    @keyframes ribbonFloatBottom {
+      0% { transform: translateX(4%) scaleY(1.05) rotate(1.5deg); }
+      50% { transform: translateX(-3%) scaleY(0.92) rotate(-1deg); }
+      100% { transform: translateX(2%) scaleY(1.02) rotate(0.8deg); }
+    }
+
+    /* Keyframe Animations */
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.86) translateY(18px); }
+      70% { opacity: 1; transform: scale(1.02) translateY(-2px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @keyframes slideUpFade {
+      0% { opacity: 0; transform: translateY(22px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-9px) rotate(4deg); }
+    }
+
+    @keyframes floatReverse {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(8px) rotate(-5deg); }
+    }
+
+    .anim-pop {
+      animation: popIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .anim-slide-up {
+      opacity: 0;
+      animation: slideUpFade 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .anim-float-1 { animation: floatSlow 4.5s ease-in-out infinite; }
+    .anim-float-2 { animation: floatReverse 5.2s ease-in-out infinite; }
+    .anim-float-3 { animation: floatSlow 6s ease-in-out infinite 0.6s; }
+
+    /* Story Progress Bar Fill */
+    .story-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: #ffffff;
+      border-radius: 9999px;
+      transition: width 0.25s linear;
+    }
+
+    /* 3D Tilt Card */
+    .tilt-card-wrapper {
+      perspective: 1000px;
+    }
+
+    .tilt-card {
+      transform-style: preserve-3d;
+      transition: transform 0.15s ease-out, box-shadow 0.2s ease;
+      will-change: transform;
+    }
+
+    /* Custom Scrollbar for dense content on small viewports */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-[#121212] text-white selection:bg-[#FF5E1A] selection:text-white">
+
+  <!-- Grain Overlay -->
+  <div class="grain-overlay"></div>
+
+  <!-- Dynamic Thermal Aurora Ribbons -->
+  <div id="aurora-top" class="aurora-ribbon aurora-top" style="background: linear-gradient(90deg, #38BDF8, #A855F7, #FF5E1A, #FACC15);"></div>
+  <div id="aurora-bottom" class="aurora-ribbon aurora-bottom" style="background: linear-gradient(90deg, #F43F5E, #FF5E1A, #2DD4BF, #38BDF8);"></div>
+
+  <!-- ===================================================================== -->
+  <!-- LANDING / UPLOAD SCREEN                                               -->
+  <!-- ===================================================================== -->
+  <main id="landing-screen" class="relative z-10 min-h-screen w-full flex flex-col items-center justify-center px-4 py-10">
+    <div class="w-full max-w-lg mx-auto text-center">
+
+      <!-- Floating Climbing Hold Badges Header -->
+      <div class="flex items-center justify-center gap-3 mb-6">
+        <div class="w-11 h-11 rounded-2xl bg-[#FF5E1A]/20 border border-[#FF5E1A]/40 flex items-center justify-center text-[#FF5E1A] anim-float-1" title="Jug Hold">
+          <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none"><path d="M5 17C5 10 11 6 18 7C25 8 28 13 27 19C26 24 20 25 14 24C8 23 5 21 5 17Z" fill="currentColor"/><path d="M9 15C12 13 19 13 23 16" stroke="#121212" stroke-width="2.4" stroke-linecap="round"/></svg>
+        </div>
+        <div class="w-11 h-11 rounded-2xl bg-[#38BDF8]/20 border border-[#38BDF8]/40 flex items-center justify-center text-[#38BDF8] anim-float-2" title="Crimp Hold">
+          <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none"><rect x="4" y="11" width="24" height="10" rx="4" fill="currentColor"/><line x1="8" y1="14.5" x2="24" y2="14.5" stroke="#121212" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </div>
+        <div class="w-11 h-11 rounded-2xl bg-[#FACC15]/20 border border-[#FACC15]/40 flex items-center justify-center text-[#FACC15] anim-float-3" title="Pinch Hold">
+          <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none"><path d="M11 5H21L24 16L21 27H11L8 16L11 5Z" fill="currentColor"/><circle cx="16" cy="16" r="2.2" fill="#121212"/></svg>
+        </div>
+        <div class="w-11 h-11 rounded-2xl bg-[#F43F5E]/20 border border-[#F43F5E]/40 flex items-center justify-center text-[#F43F5E] anim-float-1" title="Sloper Hold">
+          <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none"><path d="M4 21C4 12 10 7 17 7C24 7 28 13 28 21C28 23.5 23 25 16 25C9 25 4 23.5 4 21Z" fill="currentColor"/></svg>
+        </div>
+        <div class="w-11 h-11 rounded-2xl bg-[#2DD4BF]/20 border border-[#2DD4BF]/40 flex items-center justify-center text-[#2DD4BF] anim-float-2" title="Volume">
+          <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none"><polygon points="16,4 28,25 4,25" fill="currentColor"/><line x1="16" y1="4" x2="16" y2="18" stroke="#121212" stroke-width="2"/><line x1="16" y1="18" x2="28" y2="25" stroke="#121212" stroke-width="2"/><line x1="16" y1="18" x2="4" y2="25" stroke="#121212" stroke-width="2"/></svg>
+        </div>
+      </div>
+
+      <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-widest bg-white/10 text-[#FACC15] border border-white/15 mb-4">
+        GRIPTONITE • YEAR IN REVIEW
+      </span>
+
+      <h1 class="font-display text-4xl sm:text-6xl font-extrabold tracking-tight leading-[1.05] mb-4">
+        Griptonite
+        <span class="block bg-gradient-to-r from-[#38BDF8] via-[#FF5E1A] to-[#FACC15] bg-clip-text text-transparent">
+          Wrapped 2026
+        </span>
+      </h1>
+
+      <p class="text-slate-300 text-sm sm:text-base max-w-md mx-auto mb-7 leading-relaxed">
+        Drop your Griptonite <code class="text-[#38BDF8] bg-white/10 px-1.5 py-0.5 rounded">export.zip</code> (or raw <code class="text-[#FACC15] bg-white/10 px-1.5 py-0.5 rounded">.json</code> files) to relive your sends, project battles, home wall visits, and favorite holds.
+      </p>
+
+      <!-- Dropzone Card -->
+      <div id="dropzone" class="relative rounded-3xl bg-white/[0.06] backdrop-blur-xl border-2 border-dashed border-white/20 hover:border-[#38BDF8] transition-all p-7 sm:p-8 mb-5 cursor-pointer group">
+        <!-- Visually hidden real file input -->
+        <input
+          type="file"
+          id="file-input"
+          accept=".zip,.json,application/zip,application/x-zip-compressed,application/json"
+          multiple
+          style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;"
+        />
+
+        <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-[#FF5E1A] to-[#F43F5E] flex items-center justify-center shadow-lg shadow-[#FF5E1A]/30 group-hover:scale-105 transition-transform">
+          <svg class="w-7 h-7 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4" />
+          </svg>
+        </div>
+
+        <p class="font-display font-bold text-lg text-white mb-1">
+          Drop your Griptonite export here
+        </p>
+        <p class="text-xs text-slate-400 mb-5">
+          Supports <span class="text-slate-200 font-medium">griptonite-export-*.zip</span> or individual <span class="text-slate-200 font-medium">.json</span> files • 100% private in-browser
+        </p>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <!-- Native label reliably opens file picker on iOS, Android, and Desktop -->
+          <label
+            for="file-input"
+            id="upload-label"
+            class="w-full sm:w-auto px-6 py-3.5 rounded-full font-display font-bold text-sm bg-white text-[#121212] hover:bg-[#38BDF8] hover:text-[#121212] transition-colors cursor-pointer shadow-lg active:scale-95 select-none"
+          >
+            Select Export File
+          </label>
+
+          <button
+            type="button"
+            id="demo-btn"
+            class="w-full sm:w-auto px-6 py-3.5 rounded-full font-display font-bold text-sm bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-all cursor-pointer active:scale-95"
+          >
+            Try Demo Mode (2026)
+          </button>
+        </div>
+      </div>
+
+      <!-- Visible Status / Error Feedback Banner -->
+      <div id="status-banner" class="hidden rounded-2xl px-4 py-3 text-left text-xs sm:text-sm border transition-all mb-4"></div>
+
+      <!-- Optional Year Filter Pill (shown if multi-year data detected) -->
+      <div id="year-selector-wrap" class="hidden flex items-center justify-center gap-2 text-xs text-slate-400">
+        <span>Filter Year:</span>
+        <select id="year-select" class="bg-white/10 border border-white/20 rounded-full px-3 py-1 text-white font-semibold focus:outline-none"></select>
+      </div>
+
+      <!-- Disclaimer: this uses Griptonite's name but isn't made by them -->
+      <p class="mt-6 text-[11px] sm:text-xs text-slate-500 leading-relaxed max-w-sm mx-auto">
+        Unofficial fan project. Not affiliated with, endorsed by, or made by Griptonite.
+      </p>
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- STORY STAGE (10 SLIDES)                                               -->
+  <!-- ===================================================================== -->
+  <section id="story-screen" class="hidden fixed inset-0 z-20 flex flex-col justify-between select-none overflow-hidden">
+
+    <!-- Top Header: Progress Bars + Controls -->
+    <header class="relative z-30 w-full max-w-xl mx-auto px-4 pt-3 sm:pt-5">
+      <!-- 10 Segmented Progress Bars -->
+      <div id="progress-container" class="grid grid-cols-10 gap-1.5 mb-3"></div>
+
+      <div class="flex items-center justify-between">
+        <button
+          type="button"
+          id="back-home-btn"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold text-white/90 backdrop-blur-md transition active:scale-95"
+          title="Back to Upload"
+        >
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          <span>Exit</span>
+        </button>
+
+        <div class="flex items-center gap-2">
+          <span class="hidden sm:inline-block text-[11px] font-display font-extrabold tracking-widest uppercase text-[#FACC15]">
+            GRIPTONITE WRAPPED 2026
+          </span>
+          <span id="slide-counter-pill" class="text-xs font-display font-bold tracking-wider uppercase px-3 py-1 rounded-full bg-white/10 text-white/80">
+            1 / 10
+          </span>
+          <button
+            type="button"
+            id="autoplay-btn"
+            class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/90 transition"
+            title="Toggle Auto-Advance"
+          >
+            <svg id="autoplay-icon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Invisible Left/Right Tap Zones for Story Navigation -->
+    <div id="tap-prev" class="fixed inset-y-20 left-0 w-1/4 z-20 cursor-pointer" title="Previous Slide"></div>
+    <div id="tap-next" class="fixed inset-y-20 right-0 w-1/4 z-20 cursor-pointer" title="Next Slide"></div>
+
+    <!-- Center Slide Viewport -->
+    <div id="slide-viewport" class="relative z-20 flex-1 w-full max-w-xl mx-auto px-5 py-2 flex flex-col justify-center overflow-y-auto">
+      <!-- Dynamic slide HTML injected here -->
+    </div>
+
+    <!-- Bottom Spotify-Wrapped-Style Action Bar -->
+    <footer class="relative z-30 w-full max-w-xl mx-auto px-5 pb-5 pt-2 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          id="prev-btn"
+          class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-white transition active:scale-90 disabled:opacity-30"
+          title="Previous"
+        >
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          id="next-btn"
+          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white text-[#121212] hover:bg-[#38BDF8] font-display font-bold text-sm shadow-lg transition active:scale-95"
+        >
+          <span id="next-btn-label">Next</span>
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+      </div>
+
+      <button
+        type="button"
+        id="share-story-btn"
+        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/12 hover:bg-white/20 border border-white/20 backdrop-blur-md font-display font-bold text-xs sm:text-sm text-white transition active:scale-95"
+      >
+        <svg class="w-4 h-4 text-[#FACC15]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+        </svg>
+        <span>Share this story</span>
+      </button>
+    </footer>
+  </section>
+
+  <!-- Toast Notification (Never uses alert()) -->
+  <div id="toast-box" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-3">
+    <div id="toast-text" class="px-4 py-2.5 rounded-full bg-white text-[#121212] font-display font-bold text-xs sm:text-sm shadow-2xl">
+      Copied to clipboard!
+    </div>
+  </div>
+
+  <!-- Hidden Canvas for Generating Shareable PNG Poster -->
+  <canvas id="poster-canvas" width="1080" height="1350" class="hidden"></canvas>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC                                                     -->
+  <!-- ===================================================================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        // -------------------------------------------------------------------
+        // 1. VECTOR ICONS LIBRARY (Climbing Holds, Styles & Gear)
+        // -------------------------------------------------------------------
+        const HOLD_ICONS = {
+          Jug: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M5 19C5 11 12 6 20 7C28 8 32 14 31 21C30 27 23 28 16 27C9 26 5 24 5 19Z" fill="currentColor"/><path d="M10 17C14 14.5 22 14.5 26 18" stroke="#121212" stroke-width="2.6" stroke-linecap="round"/></svg>`,
+          Crimp: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><rect x="4" y="12" width="28" height="12" rx="4.5" fill="currentColor"/><line x1="9" y1="16" x2="27" y2="16" stroke="#121212" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+          Sloper: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M4 24C4 13 11 7 19 7C27 7 32 14 32 24C32 27 26 29 18 29C10 29 4 27 4 24Z" fill="currentColor"/><path d="M11 15C15 12.5 22 12.5 25 15" stroke="#121212" stroke-width="2" stroke-linecap="round" opacity="0.55"/></svg>`,
+          Pinch: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M12 5H24L28 18L24 31H12L8 18L12 5Z" fill="currentColor"/><circle cx="18" cy="18" r="2.5" fill="#121212"/></svg>`,
+          Pocket: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><circle cx="18" cy="18" r="13" fill="currentColor"/><ellipse cx="18" cy="18" rx="6.5" ry="4.5" fill="#121212"/></svg>`,
+          Sidepull: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M10 6C19 6 27 11 27 18C27 25 19 30 10 30C8 23 8 13 10 6Z" fill="currentColor"/><path d="M15 11C18 14 18 22 15 25" stroke="#121212" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+          Undercling: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M5 13C5 9 11 7 18 7C25 7 31 9 31 13C31 22 25 28 18 28C11 28 5 22 5 13Z" fill="currentColor"/><path d="M11 21C15 23.5 21 23.5 25 21" stroke="#121212" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+          Volume: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><polygon points="18,4 32,29 4,29" fill="currentColor"/><line x1="18" y1="4" x2="18" y2="21" stroke="#121212" stroke-width="2.2"/><line x1="18" y1="21" x2="32" y2="29" stroke="#121212" stroke-width="2.2"/><line x1="18" y1="21" x2="4" y2="29" stroke="#121212" stroke-width="2.2"/></svg>`,
+          'Dual-Tex': `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><rect x="5" y="7" width="26" height="22" rx="7" fill="currentColor"/><path d="M5 19H31V22C31 25.866 27.866 29 24 29H12C8.134 29 5 25.866 5 22V19Z" fill="#121212" opacity="0.35"/><circle cx="13" cy="13" r="1.5" fill="#121212"/><circle cx="23" cy="13" r="1.5" fill="#121212"/></svg>`,
+          ChalkBag: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M9 11H27L25 29C24.8 30.7 23.4 32 21.7 32H14.3C12.6 32 11.2 30.7 11 29L9 11Z" fill="currentColor"/><rect x="8" y="8" width="20" height="4" rx="2" fill="#ffffff"/><path d="M13 20L18 16L23 20L18 25L13 20Z" fill="#121212" opacity="0.4"/></svg>`,
+          Quickdraw: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><rect x="13" y="4" width="10" height="9" rx="4.5" stroke="currentColor" stroke-width="2.8"/><rect x="15.5" y="13" width="5" height="10" rx="2" fill="#ffffff"/><rect x="13" y="23" width="10" height="9" rx="4.5" stroke="currentColor" stroke-width="2.8"/></svg>`,
+          Shoe: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M5 24C5 20 9 17 14 16L21 10L26 13L29 22C30 25 28 27 24 27H8C6 27 5 26 5 24Z" fill="currentColor"/><path d="M5 24H29" stroke="#121212" stroke-width="2.5"/></svg>`,
+          Flag: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><line x1="9" y1="5" x2="9" y2="32" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/><path d="M9 6H28L24 13L28 20H9V6Z" fill="currentColor"/></svg>`,
+          Summit: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M2 32L14 13L19.5 21.5L23.5 16L34 32H2Z" fill="currentColor"/><path d="M14 13L10.6 18.4L13 17.2L15.2 19.2L16.9 17.5Z" fill="#ffffff" opacity="0.85"/><line x1="14" y1="13" x2="14" y2="3.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/><path d="M14 4H22.5L20.5 6.75L22.5 9.5H14V4Z" fill="#FACC15"/></svg>`
+        };
+
+        // Two families, both on a 36×36 grid in currentColor:
+        //  • Wall angles: a wall profile standing on a faint floor line, holds on the climbing face (right side)
+        //  • Movement / skills: a bold symbol of the move itself
+        const STYLE_FLOOR = `<path d="M3 32.5H33" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity="0.4"/>`;
+        const STYLE_ICONS = {
+          // ---- Wall angles ----
+          Vert: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><rect x="9" y="4" width="11" height="27" rx="1.5" fill="currentColor"/><circle cx="21" cy="10" r="2.6" fill="currentColor"/><circle cx="21" cy="18.5" r="2.6" fill="currentColor"/><circle cx="21" cy="26" r="2.6" fill="currentColor"/>${STYLE_FLOOR}</svg>`,
+          Slab: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M5 4H13L27 31H5V4Z" fill="currentColor"/><circle cx="25.2" cy="24.6" r="2.4" fill="currentColor"/><circle cx="20.6" cy="15.8" r="2.4" fill="currentColor"/><circle cx="16.4" cy="7.8" r="2.4" fill="currentColor"/>${STYLE_FLOOR}</svg>`,
+          Overhang: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M5 4H31L13 31H5V4Z" fill="currentColor"/><circle cx="17.6" cy="26.4" r="2.4" fill="currentColor"/><circle cx="22.9" cy="18.4" r="2.4" fill="currentColor"/><circle cx="28" cy="10.6" r="2.4" fill="currentColor"/>${STYLE_FLOOR}</svg>`,
+          Roof: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M5 4H32V12H14V31H5V4Z" fill="currentColor"/><circle cx="20" cy="13" r="2.4" fill="currentColor"/><circle cx="27" cy="13" r="2.4" fill="currentColor"/><circle cx="15" cy="22.5" r="2.4" fill="currentColor"/>${STYLE_FLOOR}</svg>`,
+          Arete: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M18 4L7 9.5V31H18V4Z" fill="currentColor" opacity="0.5"/><path d="M18 4L29 9.5V31H18V4Z" fill="currentColor"/>${STYLE_FLOOR}</svg>`,
+          Groove: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M5 4L18 11V31H5V4Z" fill="currentColor" opacity="0.5"/><path d="M31 4L18 11V31H31V4Z" fill="currentColor"/>${STYLE_FLOOR}</svg>`,
+          Chimney: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><rect x="4" y="4" width="8" height="27" rx="1.5" fill="currentColor"/><rect x="24" y="4" width="8" height="27" rx="1.5" fill="currentColor"/><path d="M14.5 18H21.5M16.5 14.5L13.5 18L16.5 21.5M19.5 14.5L22.5 18L19.5 21.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>${STYLE_FLOOR}</svg>`,
+          Step: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M5 4H13V13H21V22H30V31H5V4Z" fill="currentColor"/>${STYLE_FLOOR}</svg>`,
+          Traverse: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M5 12H29M24 7L29.5 12L24 17" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="25" r="3.4" fill="currentColor"/><circle cx="18" cy="25" r="3.4" fill="currentColor"/><circle cx="28" cy="25" r="3.4" fill="currentColor"/></svg>`,
+
+          // ---- Movement & skills ----
+          Power: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M21 3L7.5 20.5H17L14.5 33L28.5 14.5H19L21 3Z" fill="currentColor"/></svg>`,
+          Dynamic: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M7 30C7.5 19 14 11 22 9" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="3.2 3.6"/><path d="M18.5 6.5L22.8 8.8L20 12.8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28.5" cy="8" r="4.2" fill="currentColor"/><circle cx="7" cy="30" r="2.6" fill="currentColor" opacity="0.6"/></svg>`,
+          // Climbing shoe (heel left, downturned toe right) placed precisely on a small foothold
+          Technical: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M3.5 21V9.5C3.5 8.4 4.4 7.5 5.5 7.5H10.5C11.4 7.5 12.2 8.1 12.4 9L13 11.5L22 14C27.5 15.5 31.5 18.6 32.4 22.3C32.8 24 31.6 25.5 29.9 25.5H8C5.5 25.5 3.5 23.5 3.5 21Z" fill="currentColor"/><path d="M3.8 21.5H31.5" stroke="#121212" stroke-width="1.8" opacity="0.55"/><path d="M14.5 12.5L12.5 19M19.5 13.8L17.5 20" stroke="#121212" stroke-width="2" stroke-linecap="round" opacity="0.55"/><rect x="24" y="28" width="10" height="4.5" rx="2.25" fill="currentColor" opacity="0.6"/></svg>`,
+          Fingery: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><rect x="7.5" y="8" width="5.5" height="15" rx="2.75" fill="currentColor" opacity="0.6"/><rect x="15.25" y="5" width="5.5" height="18" rx="2.75" fill="currentColor" opacity="0.6"/><rect x="23" y="7" width="5.5" height="16" rx="2.75" fill="currentColor" opacity="0.6"/><rect x="4" y="24.5" width="28" height="6.5" rx="2" fill="currentColor"/></svg>`,
+          Compression: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><rect x="14.5" y="7" width="7" height="22" rx="2" fill="currentColor" opacity="0.5"/><path d="M2.5 15H7V10.5L13 18L7 25.5V21H2.5V15ZM33.5 15H29V10.5L23 18L29 25.5V21H33.5V15Z" fill="currentColor"/></svg>`,
+          Sustained: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M8 29L18 22L28 29" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/><path d="M8 20.5L18 13.5L28 20.5" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/><path d="M8 12L18 5L28 12" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+          Endurance: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M3 19H10L14 9L20.5 28L25 19H33" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+          Mantle: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M3 23H33V29C33 30.1 32.1 31 31 31H5C3.9 31 3 30.1 3 29V23Z" fill="currentColor"/><path d="M18 19V7M12 12.5L18 6.5L24 12.5" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+          Wild: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M16 5C17 14 21 18.5 30 19.5C21 20.5 17 25 16 34C15 25 11 20.5 2 19.5C11 18.5 15 14 16 5Z" fill="currentColor"/><path d="M28 3C28.4 6.6 29.9 8.1 33.5 8.5C29.9 8.9 28.4 10.4 28 14C27.6 10.4 26.1 8.9 22.5 8.5C26.1 8.1 27.6 6.6 28 3Z" fill="currentColor" opacity="0.6"/></svg>`,
+
+          // Anything the app doesn't recognise: a cluster of holds
+          Generic: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><circle cx="12" cy="24" r="6" fill="currentColor"/><circle cx="24" cy="12" r="4.8" fill="currentColor" opacity="0.75"/><circle cx="26" cy="26" r="3.4" fill="currentColor" opacity="0.55"/></svg>`
+        };
+
+        const HOLD_COLORS = [
+          { hex: '#FF5E1A', name: 'Neon Orange' },
+          { hex: '#38BDF8', name: 'Electric Blue' },
+          { hex: '#FACC15', name: 'Acid Yellow' },
+          { hex: '#F43F5E', name: 'Magenta' },
+          { hex: '#2DD4BF', name: 'Mint Teal' },
+          { hex: '#A855F7', name: 'Hold Purple' }
+        ];
+
+        const SLIDE_AURORAS = [
+          ['linear-gradient(90deg, #38BDF8, #A855F7, #FF5E1A)', 'linear-gradient(90deg, #FF5E1A, #FACC15, #38BDF8)'],
+          ['linear-gradient(90deg, #2DD4BF, #38BDF8, #FACC15)', 'linear-gradient(90deg, #FF5E1A, #F43F5E, #2DD4BF)'],
+          ['linear-gradient(90deg, #FF5E1A, #F43F5E, #FACC15)', 'linear-gradient(90deg, #38BDF8, #A855F7, #FF5E1A)'],
+          ['linear-gradient(90deg, #A855F7, #38BDF8, #2DD4BF)', 'linear-gradient(90deg, #FACC15, #FF5E1A, #A855F7)'],
+          ['linear-gradient(90deg, #FACC15, #2DD4BF, #38BDF8)', 'linear-gradient(90deg, #A855F7, #F43F5E, #FACC15)'],
+          ['linear-gradient(90deg, #F43F5E, #FF5E1A, #A855F7)', 'linear-gradient(90deg, #38BDF8, #F43F5E, #FACC15)'],
+          ['linear-gradient(90deg, #FF5E1A, #FACC15, #F43F5E)', 'linear-gradient(90deg, #2DD4BF, #38BDF8, #FF5E1A)'],
+          ['linear-gradient(90deg, #38BDF8, #A855F7, #F43F5E)', 'linear-gradient(90deg, #2DD4BF, #FACC15, #38BDF8)'],
+          ['linear-gradient(90deg, #2DD4BF, #38BDF8, #A855F7)', 'linear-gradient(90deg, #FACC15, #FF5E1A, #2DD4BF)'],
+          ['linear-gradient(90deg, #FF5E1A, #38BDF8, #FACC15, #F43F5E)', 'linear-gradient(90deg, #2DD4BF, #A855F7, #FF5E1A)']
+        ];
+
+        // -------------------------------------------------------------------
+        // 2. HELPER FUNCTIONS (Icons, Dates, Classification, Demo Data)
+        // -------------------------------------------------------------------
+        function escapeHtml(str) {
+          return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        }
+
+        function resolveHoldIcon(tag) {
+          const t = String(tag || '').toLowerCase();
+          if (t.includes('crimp')) return HOLD_ICONS.Crimp;
+          if (t.includes('slop')) return HOLD_ICONS.Sloper;
+          if (t.includes('pinch')) return HOLD_ICONS.Pinch;
+          if (t.includes('pocket')) return HOLD_ICONS.Pocket;
+          if (t.includes('side')) return HOLD_ICONS.Sidepull;
+          if (t.includes('under')) return HOLD_ICONS.Undercling;
+          if (t.includes('vol')) return HOLD_ICONS.Volume;
+          if (t.includes('dual')) return HOLD_ICONS['Dual-Tex'];
+          return HOLD_ICONS.Jug;
+        }
+
+        function resolveStyleIcon(style) {
+          const s = String(style || '').toLowerCase();
+          const has = (...words) => words.some(w => s.includes(w));
+          // Wall angles
+          if (has('overhang', 'steep', 'prow')) return STYLE_ICONS.Overhang;
+          if (has('roof', 'cave')) return STYLE_ICONS.Roof;
+          if (has('slab', 'balance')) return STYLE_ICONS.Slab;
+          if (has('arete', 'arête')) return STYLE_ICONS.Arete;
+          if (has('groove', 'dihedral', 'corner')) return STYLE_ICONS.Groove;
+          if (has('chimney', 'offwidth', 'off-width')) return STYLE_ICONS.Chimney;
+          if (has('traverse')) return STYLE_ICONS.Traverse;
+          if (has('step', 'ledge')) return STYLE_ICONS.Step;
+          if (has('vert')) return STYLE_ICONS.Vert;
+          // Movement & skills
+          if (has('compress')) return STYLE_ICONS.Compression;
+          if (has('dyno', 'dynamic', 'jump', 'coord')) return STYLE_ICONS.Dynamic;
+          if (has('finger', 'crimp')) return STYLE_ICONS.Fingery;
+          if (has('sustain')) return STYLE_ICONS.Sustained;
+          if (has('endur', 'pump')) return STYLE_ICONS.Endurance;
+          if (has('power', 'campus')) return STYLE_ICONS.Power;
+          if (has('tech', 'foot', 'heel', 'toe')) return STYLE_ICONS.Technical;
+          if (has('mantle', 'topout')) return STYLE_ICONS.Mantle;
+          if (has('wild', 'feature', 'funky')) return STYLE_ICONS.Wild;
+          return STYLE_ICONS.Generic;
+        }
+
+        const FULL_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+        function formatHumanDate(d, shortMonth = false) {
+          if (!d || Number.isNaN(d.getTime())) return 'Date unknown';
+          const m = shortMonth ? SHORT_MONTHS[d.getMonth()] : FULL_MONTHS[d.getMonth()];
+          return `${d.getDate()} ${m} ${d.getFullYear()}`;
+        }
+
+        function formatShortDate(d) {
+          if (!d || Number.isNaN(d.getTime())) return '—';
+          return `${d.getDate()} ${SHORT_MONTHS[d.getMonth()]}`;
+        }
+
+        function rawTimestamp(obj) {
+          if (!obj) return null;
+          return obj.timestamp || obj.created_at || obj.creation_time || obj.date || obj.session_date || obj.logged_at || obj.started_at || obj.time || null;
+        }
+
+        // Griptonite's sessions.json has date-only values ("2026-05-29")
+        function isDateOnly(raw) {
+          return typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.trim());
+        }
+
+        function extractTimestamp(obj) {
+          const raw = rawTimestamp(obj);
+          if (!raw) return null;
+          let d;
+          if (isDateOnly(raw)) {
+            // new Date('YYYY-MM-DD') means UTC midnight, which is the previous day west of UTC.
+            const [y, mo, day] = raw.trim().split('-').map(Number);
+            d = new Date(y, mo - 1, day);
+          } else {
+            // Trim microseconds ("13:50:44.123850+01:00") so Safari can parse it too
+            d = new Date(String(raw).replace(/(\.\d{3})\d+/, '$1'));
+          }
+          return Number.isNaN(d.getTime()) ? null : d;
+        }
+
+        // The calendar day the climber logged it on. Griptonite writes times in the
+        // climber's own timezone, so take the date straight from the text.
+        function extractDayKey(obj, d) {
+          const raw = rawTimestamp(obj);
+          if (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}/.test(raw.trim())) return raw.trim().slice(0, 10);
+          if (!d) return null;
+          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function extractGrade(item, routeMeta) {
+          const g = item?.grade || item?.grade_value || item?.route_grade || item?.font_grade || item?.v_grade ||
+                    routeMeta?.grade || routeMeta?.grade_value || routeMeta?.route_grade || routeMeta?.font_grade || routeMeta?.v_grade || '';
+          return String(g).trim();
+        }
+
+        function gradeSortWeight(gradeStr) {
+          const g = String(gradeStr || '').trim().toUpperCase();
+          if (!g) return 0;
+          const vMatch = g.match(/^V(\d+)(\+)?/);
+          if (vMatch) {
+            return 100 + parseInt(vMatch[1], 10) * 3 + (vMatch[2] ? 1 : 0);
+          }
+          if (g === 'VB') return 98;
+          const fMatch = g.match(/^(\d)([ABC])?(\+)?/);
+          if (fMatch) {
+            const num = parseInt(fMatch[1], 10);
+            const letterMap = { A: 0, B: 2, C: 4 };
+            const letter = fMatch[2] ? (letterMap[fMatch[2]] ?? 0) : 0;
+            const plus = fMatch[3] ? 1 : 0;
+            return num * 10 + letter + plus;
+          }
+          return 1;
+        }
+
+        // Summary card: hardest send of the year, with when it was sent
+        // (falls back to the climb's name if the send date is unknown).
+        function bestGrade(m) {
+          const h = m?.yearHardest || {};
+          const dated = Boolean(h.sendDateStr && h.sendDateStr !== '—');
+          return {
+            grade: h.grade || '—',
+            dated,
+            date: dated ? h.sendDateStr : '',
+            name: h.name || '',
+            sub: dated ? `Sent ${h.sendDateStr}` : (h.name || '')
+          };
+        }
+
+        function classifyAttributes(routeMeta, item) {
+          const holdSet = new Set();
+          const styleSet = new Set();
+
+          const pushHold = (raw) => {
+            const t = String(raw || '').trim();
+            if (!t) return;
+            const low = t.toLowerCase();
+            if (low.includes('crimp')) holdSet.add('Crimps');
+            else if (low.includes('slop')) holdSet.add('Slopers');
+            else if (low.includes('jug')) holdSet.add('Jugs');
+            else if (low.includes('pinch')) holdSet.add('Pinches');
+            else if (low.includes('pocket')) holdSet.add('Pockets');
+            else if (low.includes('side')) holdSet.add('Sidepulls');
+            else if (low.includes('under')) holdSet.add('Underclings');
+            else if (low.includes('vol')) holdSet.add('Volumes');
+            else if (low.includes('dual')) holdSet.add('Dual-Tex');
+            else holdSet.add(t.charAt(0).toUpperCase() + t.slice(1).toLowerCase());
+          };
+
+          const pushStyle = (raw) => {
+            const t = String(raw || '').trim();
+            if (!t) return;
+            const low = t.toLowerCase();
+            if (low.includes('overhang') || low.includes('steep') || low.includes('30') || low.includes('40') || low.includes('45') || low.includes('prow')) styleSet.add('Overhang');
+            else if (low.includes('slab') || low.includes('balance')) styleSet.add('Slab');
+            else if (low.includes('compress')) styleSet.add('Compression');
+            else if (low.includes('dyno') || low.includes('dynamic') || low.includes('coord') || low.includes('jump')) styleSet.add('Dynamic');
+            else if (low.includes('tech') || low.includes('heel') || low.includes('toe') || low.includes('foot')) styleSet.add('Technical');
+            else if (low.includes('vert')) styleSet.add('Vert');
+            else if (low.includes('power') || low.includes('campus')) styleSet.add('Power');
+            else if (low.includes('endur') || low.includes('pump')) styleSet.add('Endurance');
+            else if (low.includes('roof') || low.includes('cave')) styleSet.add('Roof');
+            else if (low.includes('mantle') || low.includes('topout')) styleSet.add('Mantles');
+            else styleSet.add(t.charAt(0).toUpperCase() + t.slice(1).toLowerCase());
+          };
+
+          // Explicit hold arrays/fields
+          [routeMeta?.holds, item?.holds].forEach(arr => {
+            if (Array.isArray(arr)) arr.forEach(pushHold);
+          });
+          if (typeof routeMeta?.hold_type === 'string') pushHold(routeMeta.hold_type);
+          if (typeof item?.hold_type === 'string') pushHold(item.hold_type);
+
+          // Explicit style/skill/wall arrays/fields
+          [routeMeta?.styles, routeMeta?.skills, item?.styles, item?.skills].forEach(arr => {
+            if (Array.isArray(arr)) arr.forEach(pushStyle);
+          });
+          [routeMeta?.wall_type, routeMeta?.wall, routeMeta?.angle, item?.wall_type, item?.wall].forEach(w => {
+            if (typeof w === 'string' && w.trim()) pushStyle(w);
+          });
+
+          // Mixed tags fallback
+          const holdKeywords = ['crimp', 'slop', 'jug', 'pinch', 'pocket', 'side', 'under', 'vol', 'dual'];
+          [routeMeta?.tags, item?.tags].forEach(arr => {
+            if (!Array.isArray(arr)) return;
+            arr.forEach(tag => {
+              const low = String(tag || '').toLowerCase();
+              if (holdKeywords.some(k => low.includes(k))) pushHold(tag);
+              else pushStyle(tag);
+            });
+          });
+
+          return {
+            holds: Array.from(holdSet),
+            styles: Array.from(styleSet)
+          };
+        }
+
+        function extractBoolSend(item) {
+          if (!item) return false;
+          if (typeof item.success === 'boolean') return item.success; // Griptonite attempts.json
+          if (typeof item.sent === 'boolean') return item.sent;
+          if (typeof item.is_send === 'boolean') return item.is_send;
+          if (typeof item.topped === 'boolean') return item.topped;
+          if (typeof item.completed === 'boolean') return item.completed;
+          const status = String(item.status || item.result || item.outcome || item.type || '').toLowerCase();
+          return ['send', 'sent', 'flash', 'flashed', 'top', 'topped', 'redpoint', 'onsight', 'complete', 'completed'].some(k => status.includes(k));
+        }
+
+        function buildDemoData() {
+          const sessions = [
+            { session_id: 's1', date: '2026-01-04T18:15:00Z', gym_name: 'The Climbing Hangar Liverpool' },
+            { session_id: 's2', date: '2026-01-11T19:00:00Z', gym_name: 'The Climbing Hangar Liverpool' },
+            { session_id: 's3', date: '2026-02-08T18:30:00Z', gym_name: 'The Climbing Hangar Liverpool' },
+            { session_id: 's4', date: '2026-03-14T11:20:00Z', gym_name: 'Depot Climbing Manchester' },
+            { session_id: 's5', date: '2026-04-19T18:45:00Z', gym_name: 'The Climbing Hangar Liverpool' },
+            { session_id: 's6', date: '2026-05-03T18:10:00Z', gym_name: 'The Climbing Hangar Liverpool' },
+            { session_id: 's7', date: '2026-05-10T18:25:00Z', gym_name: 'The Climbing Hangar Liverpool' },
+            { session_id: 's8', date: '2026-05-17T19:05:00Z', gym_name: 'Flashpoint Bristol' },
+            { session_id: 's9', date: '2026-05-24T18:40:00Z', gym_name: 'The Climbing Hangar Liverpool' },
+            { session_id: 's10', date: '2026-07-12T17:50:00Z', gym_name: 'Depot Climbing Manchester' },
+            { session_id: 's11', date: '2026-09-20T18:35:00Z', gym_name: 'Flashpoint Bristol' },
+            { session_id: 's12', date: '2026-10-18T14:15:00Z', gym_name: 'The Climbing Works Sheffield' },
+            { session_id: 's13', date: '2026-11-15T18:50:00Z', gym_name: 'The Climbing Hangar Liverpool' }
+          ];
+
+          const routes = [
+            { route_id: 'r1', route_name: 'Neon Warmup Arete', grade: 'V3', gym_name: 'The Climbing Hangar Liverpool', holds: ['Jugs', 'Volumes'], styles: ['Slab', 'Technical'] },
+            { route_id: 'r2', route_name: 'Crimson Razor', grade: 'V4', gym_name: 'The Climbing Hangar Liverpool', holds: ['Crimps', 'Sidepulls'], styles: ['Overhang', 'Technical'] },
+            { route_id: 'r3', route_name: 'Mersey Sloper Traverse', grade: 'V5', gym_name: 'The Climbing Hangar Liverpool', holds: ['Slopers', 'Dual-Tex'], styles: ['Compression', 'Technical'] },
+            { route_id: 'r4', route_name: 'Pocket Rocket', grade: 'V5', gym_name: 'Depot Climbing Manchester', holds: ['Pockets', 'Pinches'], styles: ['Overhang', 'Power'] },
+            { route_id: 'r5', route_name: 'Gravity Tax', grade: 'V6', gym_name: 'The Climbing Hangar Liverpool', holds: ['Pinches', 'Underclings'], styles: ['Overhang', 'Compression'] },
+            { route_id: 'r6', route_name: 'Midnight Micro-Edge', grade: 'V7', gym_name: 'The Climbing Hangar Liverpool', holds: ['Crimps', 'Pinches'], styles: ['Overhang', 'Power'] },
+            { route_id: 'r7', route_name: 'Solar Flare Dyno', grade: 'V6', gym_name: 'Flashpoint Bristol', holds: ['Volumes', 'Slopers'], styles: ['Dynamic', 'Compression'] },
+            { route_id: 'r8', route_name: 'Iron Grip Compression', grade: 'V5', gym_name: 'The Climbing Hangar Liverpool', holds: ['Pinches', 'Slopers'], styles: ['Compression', 'Vert'] },
+            { route_id: 'r9', route_name: 'Sheffield Prow', grade: 'V6', gym_name: 'The Climbing Works Sheffield', holds: ['Crimps', 'Slopers'], styles: ['Overhang', 'Endurance'] },
+            { route_id: 'r10', route_name: 'Balance Point', grade: 'V4', gym_name: 'The Climbing Hangar Liverpool', holds: ['Dual-Tex', 'Jugs'], styles: ['Slab', 'Vert'] }
+          ];
+
+          const attempts = [
+            { session_id: 's1', route_id: 'r1', timestamp: '2026-01-04T18:22:00Z', sent: true },
+            { session_id: 's1', route_id: 'r2', timestamp: '2026-01-04T18:45:00Z', sent: false },
+            { session_id: 's1', route_id: 'r2', timestamp: '2026-01-04T18:52:00Z', sent: true },
+            { session_id: 's2', route_id: 'r3', timestamp: '2026-01-11T19:15:00Z', sent: true },
+            { session_id: 's2', route_id: 'r10', timestamp: '2026-01-11T19:30:00Z', sent: true },
+            { session_id: 's3', route_id: 'r5', timestamp: '2026-02-08T18:45:00Z', sent: false },
+            { session_id: 's3', route_id: 'r5', timestamp: '2026-02-08T18:55:00Z', sent: false },
+            { session_id: 's3', route_id: 'r5', timestamp: '2026-02-08T19:05:00Z', sent: false },
+            { session_id: 's4', route_id: 'r4', timestamp: '2026-03-14T11:40:00Z', sent: true },
+            { session_id: 's5', route_id: 'r5', timestamp: '2026-04-19T19:00:00Z', sent: false },
+            { session_id: 's5', route_id: 'r5', timestamp: '2026-04-19T19:12:00Z', sent: false },
+            { session_id: 's5', route_id: 'r5', timestamp: '2026-04-19T19:24:00Z', sent: true },
+            { session_id: 's6', route_id: 'r8', timestamp: '2026-05-03T18:30:00Z', sent: true },
+            { session_id: 's7', route_id: 'r6', timestamp: '2026-05-10T18:45:00Z', sent: false },
+            { session_id: 's7', route_id: 'r6', timestamp: '2026-05-10T18:58:00Z', sent: false },
+            { session_id: 's8', route_id: 'r7', timestamp: '2026-05-17T19:20:00Z', sent: false },
+            { session_id: 's8', route_id: 'r7', timestamp: '2026-05-17T19:35:00Z', sent: true },
+            { session_id: 's9', route_id: 'r6', timestamp: '2026-05-24T19:10:00Z', sent: true },
+            { session_id: 's10', route_id: 'r4', timestamp: '2026-07-12T18:15:00Z', sent: true },
+            { session_id: 's11', route_id: 'r7', timestamp: '2026-09-20T18:55:00Z', sent: true },
+            { session_id: 's12', route_id: 'r9', timestamp: '2026-10-18T14:40:00Z', sent: true },
+            { session_id: 's13', route_id: 'r8', timestamp: '2026-11-15T19:10:00Z', sent: true }
+          ];
+
+          return { sessions, routes, attempts, projects: [], competitions: [] };
+        }
+
+        // -------------------------------------------------------------------
+        // 3. CORE METRICS ENGINE (10-Slide Exact Data Pipeline)
+        // -------------------------------------------------------------------
+        function computeMetrics(rawData, yearOverride = null) {
+          const allSessions = Array.isArray(rawData?.sessions) ? rawData.sessions : [];
+          const allRoutes = Array.isArray(rawData?.routes) ? rawData.routes : [];
+          const allAttempts = Array.isArray(rawData?.attempts) ? rawData.attempts : [];
+          const allProjects = Array.isArray(rawData?.projects) ? rawData.projects : [];
+
+          const routeMap = new Map();
+          allRoutes.forEach(r => {
+            const id = r.route_id ?? r.routeId ?? r.id;
+            if (id !== undefined && id !== null) {
+              routeMap.set(String(id), r);
+            }
+          });
+
+          const yearSet = new Set();
+          [...allSessions, ...allAttempts].forEach(item => {
+            const d = extractTimestamp(item);
+            if (d) yearSet.add(d.getFullYear());
+          });
+          const availableYears = Array.from(yearSet).sort((a, b) => b - a);
+          const selectedYear = yearOverride || availableYears[0] || 2026;
+
+          const filterByYear = (list) => {
+            if (availableYears.length <= 1) return list;
+            const filtered = list.filter(item => {
+              const d = extractTimestamp(item);
+              return !d || d.getFullYear() === selectedYear;
+            });
+            return filtered.length > 0 ? filtered : list;
+          };
+
+          const sessions = filterByYear(allSessions);
+          const chronoAttempts = [...filterByYear(allAttempts)].sort((a, b) => {
+            const da = extractTimestamp(a);
+            const db = extractTimestamp(b);
+            return (da ? da.getTime() : 0) - (db ? db.getTime() : 0);
+          });
+
+          // Griptonite has no session IDs: one session = one day + gym + climb type
+          const naturalSessionKey = (dayKey, gym, climbType) =>
+            `${dayKey}|${String(gym || '').trim().toLowerCase()}|${String(climbType || '').trim().toLowerCase()}`;
+
+          const sessionMap = new Map();
+          const sessionKeysByDay = new Map(); // dayKey -> [session keys], for attempts without a gym
+          sessions.forEach((s, idx) => {
+            const d = extractTimestamp(s);
+            const dayKey = extractDayKey(s, d) || `session_${idx}`;
+            const gym = String(s.gym_name || s.gym || s.venue || s.centre || '').trim();
+            const sId = String(s.session_id ?? s.sessionId ?? s.id ?? naturalSessionKey(dayKey, gym, s.climb_type));
+            sessionMap.set(sId, {
+              id: sId,
+              date: d,
+              hasTime: !isDateOnly(rawTimestamp(s)),
+              dayKey,
+              gym,
+              attemptTimestamps: []
+            });
+            if (!sessionKeysByDay.has(dayKey)) sessionKeysByDay.set(dayKey, []);
+            sessionKeysByDay.get(dayKey).push(sId);
+          });
+
+          const climbMap = new Map();
+          const gymSessionIds = new Map(); // gym -> Set of session keys
+          const holdClimbs = new Map();    // hold -> Set of canonical climb keys
+          const styleClimbs = new Map();   // style -> Set of canonical climb keys
+
+          let totalAttempts = 0;
+
+          chronoAttempts.forEach((att, idx) => {
+            totalAttempts += 1;
+            const rIdRaw = att.route_id ?? att.routeId ?? att.id_route;
+            const routeMeta = rIdRaw !== undefined && rIdRaw !== null ? routeMap.get(String(rIdRaw)) : null;
+
+            const d = extractTimestamp(att);
+            const dayKey = extractDayKey(att, d) || `att_day_${idx}`;
+            const attGym = String(att.gym_name || att.gym || routeMeta?.gym_name || routeMeta?.gym || '').trim();
+            const sIdRaw = att.session_id ?? att.sessionId;
+            let sKey;
+            if (sIdRaw !== undefined && sIdRaw !== null) {
+              sKey = String(sIdRaw);
+            } else {
+              sKey = naturalSessionKey(dayKey, attGym, att.climb_type ?? routeMeta?.climb_type);
+              // No exact match (e.g. attempt has no gym): fall back to that day's only session
+              const daySessions = sessionKeysByDay.get(dayKey) || [];
+              if (!sessionMap.has(sKey) && daySessions.length === 1) sKey = daySessions[0];
+            }
+            const sObj = sessionMap.get(sKey) || null;
+
+            const gymName = String(attGym || sObj?.gym || 'Home Climbing Wall').trim();
+
+            if (sObj) {
+              if (d) sObj.attemptTimestamps.push(d);
+              if (!sObj.gym && gymName) sObj.gym = gymName;
+            } else if (!sessionMap.has(sKey)) {
+              sessionMap.set(sKey, {
+                id: sKey,
+                date: d,
+                hasTime: true,
+                dayKey,
+                gym: gymName,
+                attemptTimestamps: d ? [d] : []
+              });
+            }
+
+            if (gymName) {
+              if (!gymSessionIds.has(gymName)) gymSessionIds.set(gymName, new Set());
+              gymSessionIds.get(gymName).add(sKey);
+            }
+
+            const name = String(
+              routeMeta?.route_name || routeMeta?.name || att.route_name || att.name || `Problem #${rIdRaw || idx + 1}`
+            ).trim();
+            const grade = extractGrade(att, routeMeta);
+            const canonicalKey = rIdRaw !== undefined && rIdRaw !== null
+              ? `id:${String(rIdRaw)}`
+              : `meta:${name.toLowerCase()}|${grade.toUpperCase()}|${gymName.toLowerCase()}`;
+
+            const isSendAttempt = extractBoolSend(att);
+            const attrs = classifyAttributes(routeMeta, att);
+
+            if (!climbMap.has(canonicalKey)) {
+              climbMap.set(canonicalKey, {
+                key: canonicalKey,
+                name,
+                grade,
+                weight: gradeSortWeight(grade),
+                gym: gymName,
+                attempts: 0,
+                sessionsSet: new Set(),
+                isSent: false,
+                isFlash: false,
+                firstAttemptDate: d,
+                sendDate: null,
+                holds: new Set(attrs.holds),
+                styles: new Set(attrs.styles)
+              });
+            }
+
+            const entry = climbMap.get(canonicalKey);
+            entry.attempts += 1;
+            entry.sessionsSet.add(sKey);
+            attrs.holds.forEach(h => entry.holds.add(h));
+            attrs.styles.forEach(st => entry.styles.add(st));
+            if (!entry.firstAttemptDate && d) entry.firstAttemptDate = d;
+
+            if (isSendAttempt) {
+              if (!entry.isSent && entry.attempts === 1) {
+                entry.isFlash = true;
+              }
+              if (!entry.isSent) {
+                entry.isSent = true;
+                entry.sendDate = d;
+                // The battle ends at the first send; repeat ascents don't count
+                entry.attemptsToSend = entry.attempts;
+                entry.sessionsToSend = entry.sessionsSet.size;
+              }
+            }
+          });
+
+          sessionMap.forEach((sObj, sKey) => {
+            if (sObj.gym) {
+              if (!gymSessionIds.has(sObj.gym)) gymSessionIds.set(sObj.gym, new Set());
+              gymSessionIds.get(sObj.gym).add(sKey);
+            }
+          });
+
+          allProjects.forEach((p, idx) => {
+            const rIdRaw = p.route_id ?? p.routeId;
+            const routeMeta = rIdRaw !== undefined && rIdRaw !== null ? routeMap.get(String(rIdRaw)) : null;
+            const name = String(routeMeta?.route_name || p.route_name || p.name || `Project #${idx + 1}`).trim();
+            const grade = extractGrade(p, routeMeta);
+            const canonicalKey = rIdRaw !== undefined && rIdRaw !== null
+              ? `id:${String(rIdRaw)}`
+              : `meta:${name.toLowerCase()}|${grade.toUpperCase()}`;
+            // Griptonite projects are a wishlist: a project you never tried isn't a climb.
+            // Ones you did try are already counted from attempts.json.
+            const projectAttempts = Number(p.attempts) || 0;
+            if (!climbMap.has(canonicalKey) && projectAttempts > 0) {
+              const attrs = classifyAttributes(routeMeta, p);
+              climbMap.set(canonicalKey, {
+                key: canonicalKey,
+                name,
+                grade,
+                weight: gradeSortWeight(grade),
+                gym: String(routeMeta?.gym_name || p.gym_name || 'Home Climbing Wall').trim(),
+                attempts: projectAttempts,
+                sessionsSet: new Set(['proj']),
+                isSent: extractBoolSend(p),
+                isFlash: false,
+                firstAttemptDate: extractTimestamp(p),
+                sendDate: extractBoolSend(p) ? extractTimestamp(p) : null,
+                holds: new Set(attrs.holds),
+                styles: new Set(attrs.styles)
+              });
+            }
+          });
+
+          const uniqueClimbs = Array.from(climbMap.values()).map(c => {
+            const holdArr = Array.from(c.holds);
+            const styleArr = Array.from(c.styles);
+            holdArr.forEach(h => {
+              if (!holdClimbs.has(h)) holdClimbs.set(h, new Set());
+              holdClimbs.get(h).add(c.key);
+            });
+            styleArr.forEach(st => {
+              if (!styleClimbs.has(st)) styleClimbs.set(st, new Set());
+              styleClimbs.get(st).add(c.key);
+            });
+            return {
+              ...c,
+              sessions: Math.max(1, c.sessionsSet.size),
+              primaryHold: holdArr[0] || 'Jugs',
+              primaryStyle: styleArr[0] || 'Overhang'
+            };
+          });
+
+          const sentClimbs = uniqueClimbs.filter(c => c.isSent);
+          const totalSends = sentClimbs.length;
+          const totalFlashes = uniqueClimbs.filter(c => c.isFlash).length;
+          const flashRatePct = totalSends > 0 ? Math.round((totalFlashes / totalSends) * 100) : 0;
+          const sendEfficiencyPct = totalAttempts > 0 ? Math.min(100, Math.round((totalSends / totalAttempts) * 100)) : 0;
+
+          // Ordered Sessions & Slide 1 First Climb Timestamp + Hardest Climb in First Session
+          const orderedSessions = Array.from(sessionMap.values()).sort((a, b) => (a.date ? a.date.getTime() : 0) - (b.date ? b.date.getTime() : 0));
+          const totalSessions = Math.max(1, orderedSessions.length);
+          const firstSession = orderedSessions[0] || { id: 's1', date: new Date(`${selectedYear}-01-04T18:15:00Z`), gym: 'Home Climbing Wall' };
+
+          const firstAttemptObj = chronoAttempts[0];
+          const firstClimbDateObj = (firstAttemptObj && extractTimestamp(firstAttemptObj)) || firstSession.date || new Date(`${selectedYear}-01-04T18:15:00Z`);
+          const firstClimbDateStr = `${firstClimbDateObj.getDate()} ${FULL_MONTHS[firstClimbDateObj.getMonth()]}`;
+          const firstClimbTimeStr = `${String(firstClimbDateObj.getHours()).padStart(2, '0')}:${String(firstClimbDateObj.getMinutes()).padStart(2, '0')}`;
+
+          const firstSessionClimbs = uniqueClimbs.filter(c => c.sessionsSet.has(firstSession.id));
+          const firstSessionPool = firstSessionClimbs.length > 0 ? firstSessionClimbs : uniqueClimbs;
+          const firstSessionHardest = [...firstSessionPool].sort((a, b) => (b.isSent - a.isSent) || (b.weight - a.weight))[0] || {
+            name: 'Opening Problem',
+            grade: 'V3',
+            gym: firstSession.gym || 'Home Climbing Wall',
+            primaryHold: 'Jugs'
+          };
+
+          // Slide 3: Hardest Climb of the Year
+          const yearHardestPool = sentClimbs.length > 0 ? sentClimbs : uniqueClimbs;
+          const yearHardest = [...yearHardestPool].sort((a, b) => b.weight - a.weight || b.attempts - a.attempts)[0] || {
+            name: 'Peak Project',
+            grade: 'V6',
+            gym: 'Home Climbing Wall',
+            sendDate: null
+          };
+
+          // Slide 4: Top 5 Grades Sent
+          const sentGradeMap = new Map();
+          sentClimbs.forEach(c => {
+            const g = c.grade || 'Unrated';
+            if (!sentGradeMap.has(g)) {
+              sentGradeMap.set(g, { grade: g, weight: c.weight, count: 0, flashes: 0 });
+            }
+            const row = sentGradeMap.get(g);
+            row.count += 1;
+            if (c.isFlash) row.flashes += 1;
+          });
+          // Fallback if 0 sends logged yet
+          if (sentGradeMap.size === 0) {
+            uniqueClimbs.forEach(c => {
+              const g = c.grade || 'Unrated';
+              if (!sentGradeMap.has(g)) sentGradeMap.set(g, { grade: g, weight: c.weight, count: 0, flashes: 0 });
+              sentGradeMap.get(g).count += 1;
+            });
+          }
+          const top5Grades = Array.from(sentGradeMap.values())
+            .sort((a, b) => b.weight - a.weight)
+            .slice(0, 5);
+
+          // Slide 5: Peak Month, Favorite Day & Favorite Time
+          const monthCounts = new Array(12).fill(0);
+          const dayCounts = new Array(7).fill(0);
+          const hourCounts = new Array(24).fill(0);
+
+          orderedSessions.forEach(s => {
+            if (s.date) {
+              monthCounts[s.date.getMonth()] += 1;
+              dayCounts[s.date.getDay()] += 1;
+              if (s.hasTime !== false) hourCounts[s.date.getHours()] += 1;
+            }
+          });
+          chronoAttempts.forEach(att => {
+            const d = extractTimestamp(att);
+            if (d) hourCounts[d.getHours()] += 1;
+          });
+
+          let peakMonthIdx = 0;
+          monthCounts.forEach((cnt, idx) => { if (cnt > monthCounts[peakMonthIdx]) peakMonthIdx = idx; });
+          let peakDayIdx = 0;
+          dayCounts.forEach((cnt, idx) => { if (cnt > dayCounts[peakDayIdx]) peakDayIdx = idx; });
+          let peakHour = 18;
+          hourCounts.forEach((cnt, idx) => { if (cnt > hourCounts[peakHour]) peakHour = idx; });
+          const nextHour = (peakHour + 2) % 24;
+          const peakHourWindow = `${String(peakHour).padStart(2, '0')}:00 – ${String(nextHour).padStart(2, '0')}:00`;
+
+          // Slide 6: Longest Project Battle ("Your Year's Nemesis")
+          // Only climbs you eventually SENT count: the nemesis is the one that took the most
+          // attempts (then sessions, then grade) before it went down. Unsent projects are left out.
+          const battleSorted = sentClimbs
+            .map(c => ({
+              ...c,
+              attempts: c.attemptsToSend || c.attempts,
+              sessions: c.sessionsToSend || c.sessions
+            }))
+            .sort((a, b) => b.attempts - a.attempts || b.sessions - a.sessions || b.weight - a.weight);
+          const rawNemesis = battleSorted[0] || null;
+          // null when nothing has been sent yet: slide 6 shows an empty state instead of made-up data
+          const nemesis = rawNemesis ? {
+            name: rawNemesis.name,
+            grade: rawNemesis.grade || '—',
+            gym: rawNemesis.gym || 'Home Climbing Wall',
+            attempts: rawNemesis.attempts,
+            sessions: rawNemesis.sessions,
+            isSent: true,
+            firstAttemptDateStr: formatHumanDate(rawNemesis.firstAttemptDate, true),
+            sendDateStr: formatHumanDate(rawNemesis.sendDate, true),
+            primaryHold: rawNemesis.primaryHold || 'Pinches'
+          } : null;
+
+          // Slide 7: Top Five Hold Types
+          const topHolds = Array.from(holdClimbs.entries())
+            .map(([name, set]) => ({ name, count: set.size }))
+            .sort((a, b) => b.count - a.count);
+          const defaultHolds = ['Crimps', 'Slopers', 'Pinches', 'Jugs', 'Volumes'];
+          defaultHolds.forEach((dh, i) => {
+            if (topHolds.length < 5 && !topHolds.some(x => x.name.toLowerCase() === dh.toLowerCase())) {
+              topHolds.push({ name: dh, count: Math.max(1, Math.round(uniqueClimbs.length * (0.28 - i * 0.04))) });
+            }
+          });
+          const top5Holds = topHolds.slice(0, 5);
+
+          // Slide 8: Top Five Climb Styles
+          const topStyles = Array.from(styleClimbs.entries())
+            .map(([name, set]) => ({ name, count: set.size }))
+            .sort((a, b) => b.count - a.count);
+          const defaultStyles = ['Overhang', 'Compression', 'Technical', 'Dynamic', 'Slab'];
+          defaultStyles.forEach((ds, i) => {
+            if (topStyles.length < 5 && !topStyles.some(x => x.name.toLowerCase() === ds.toLowerCase())) {
+              topStyles.push({ name: ds, count: Math.max(1, Math.round(uniqueClimbs.length * (0.3 - i * 0.04))) });
+            }
+          });
+          const top5Styles = topStyles.slice(0, 5);
+
+          // Slide 9: Gyms Visited & Top 3 Gyms
+          const rankedGyms = Array.from(gymSessionIds.entries())
+            .map(([name, sSet]) => ({ name, sessions: sSet.size }))
+            .sort((a, b) => b.sessions - a.sessions);
+          if (rankedGyms.length === 0) {
+            rankedGyms.push({ name: 'Home Climbing Wall', sessions: totalSessions });
+          }
+          const gymsVisitedCount = rankedGyms.length;
+          const top3Gyms = rankedGyms.slice(0, 3);
+
+          return {
+            year: selectedYear,
+            availableYears,
+            firstClimbDateStr,
+            firstClimbTimeStr,
+            firstSessionHardest: {
+              name: firstSessionHardest.name,
+              grade: firstSessionHardest.grade || 'V3',
+              gym: firstSessionHardest.gym || 'Home Climbing Wall',
+              primaryHold: firstSessionHardest.primaryHold || 'Jugs'
+            },
+            totalSessions,
+            totalAttempts,
+            totalSends,
+            totalFlashes,
+            flashRatePct,
+            sendEfficiencyPct,
+            yearHardest: {
+              name: yearHardest.name,
+              grade: yearHardest.grade || 'V6',
+              gym: yearHardest.gym || 'Home Climbing Wall',
+              sendDateStr: formatShortDate(yearHardest.sendDate)
+            },
+            top5Grades,
+            monthCounts,
+            peakMonthIdx,
+            peakMonthName: FULL_MONTHS[peakMonthIdx],
+            peakMonthSessions: monthCounts[peakMonthIdx],
+            favoriteDayName: DAY_NAMES[peakDayIdx],
+            peakHourWindow,
+            nemesis,
+            top5Holds,
+            top5Styles,
+            gymsVisitedCount,
+            top3Gyms
+          };
+        }
+
+        // -------------------------------------------------------------------
+        // 4. STATE & DOM REFERENCES
+        // -------------------------------------------------------------------
+        const state = {
+          rawData: null,
+          metrics: null,
+          currentSlide: 0,
+          totalSlides: 10,
+          autoPlay: false,
+          slideDuration: 7500,
+          slideElapsed: 0,
+          progressTick: null
+        };
+
+        const els = {
+          landingScreen: document.getElementById('landing-screen'),
+          storyScreen: document.getElementById('story-screen'),
+          dropzone: document.getElementById('dropzone'),
+          fileInput: document.getElementById('file-input'),
+          demoBtn: document.getElementById('demo-btn'),
+          statusBanner: document.getElementById('status-banner'),
+          yearSelectorWrap: document.getElementById('year-selector-wrap'),
+          yearSelect: document.getElementById('year-select'),
+          progressContainer: document.getElementById('progress-container'),
+          slideCounterPill: document.getElementById('slide-counter-pill'),
+          slideViewport: document.getElementById('slide-viewport'),
+          backHomeBtn: document.getElementById('back-home-btn'),
+          autoplayBtn: document.getElementById('autoplay-btn'),
+          autoplayIcon: document.getElementById('autoplay-icon'),
+          prevBtn: document.getElementById('prev-btn'),
+          nextBtn: document.getElementById('next-btn'),
+          nextBtnLabel: document.getElementById('next-btn-label'),
+          tapPrev: document.getElementById('tap-prev'),
+          tapNext: document.getElementById('tap-next'),
+          shareStoryBtn: document.getElementById('share-story-btn'),
+          auroraTop: document.getElementById('aurora-top'),
+          auroraBottom: document.getElementById('aurora-bottom'),
+          toastBox: document.getElementById('toast-box'),
+          toastText: document.getElementById('toast-text'),
+          posterCanvas: document.getElementById('poster-canvas')
+        };
+
+        // -------------------------------------------------------------------
+        // 5. UI HELPERS & ANIMATIONS
+        // -------------------------------------------------------------------
+        function showStatus(msg, isError = false) {
+          els.statusBanner.textContent = msg;
+          els.statusBanner.classList.remove('hidden', 'bg-red-500/20', 'border-red-500/40', 'text-red-200', 'bg-[#38BDF8]/15', 'border-[#38BDF8]/40', 'text-[#38BDF8]');
+          if (isError) {
+            els.statusBanner.classList.add('bg-red-500/20', 'border-red-500/40', 'text-red-200');
+          } else {
+            els.statusBanner.classList.add('bg-[#38BDF8]/15', 'border-[#38BDF8]/40', 'text-[#38BDF8]');
+          }
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+          els.toastText.textContent = msg;
+          els.toastBox.classList.remove('opacity-0', 'translate-y-3');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => {
+            els.toastBox.classList.add('opacity-0', 'translate-y-3');
+          }, 2400);
+        }
+
+        function copyTextFallback(text) {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('Wrapped summary copied!');
+          } catch (e) {
+            showToast('Could not copy text');
+          }
+        }
+
+        function buildProgressBars() {
+          els.progressContainer.innerHTML = Array.from({ length: state.totalSlides }, (_, i) => `
+            <div class="h-1 rounded-full bg-white/20 overflow-hidden cursor-pointer" data-slide-jump="${i}">
+              <div id="bar-fill-${i}" class="story-bar-fill"></div>
+            </div>
+          `).join('');
+
+          els.progressContainer.querySelectorAll('[data-slide-jump]').forEach(bar => {
+            bar.addEventListener('click', () => {
+              const target = parseInt(bar.getAttribute('data-slide-jump'), 10);
+              goToSlide(target);
+            });
+          });
+        }
+
+        function updateProgressUI() {
+          for (let i = 0; i < state.totalSlides; i++) {
+            const fill = document.getElementById(`bar-fill-${i}`);
+            if (!fill) continue;
+            if (i < state.currentSlide) fill.style.width = '100%';
+            else if (i > state.currentSlide) fill.style.width = '0%';
+            else fill.style.width = state.autoPlay ? `${Math.min(100, (state.slideElapsed / state.slideDuration) * 100)}%` : '100%';
+          }
+          els.slideCounterPill.textContent = `${state.currentSlide + 1} / ${state.totalSlides}`;
+          els.prevBtn.disabled = state.currentSlide === 0;
+          els.nextBtnLabel.textContent = state.currentSlide === state.totalSlides - 1 ? 'Replay' : 'Next';
+        }
+
+        function animateValue(el, start, end, duration = 900) {
+          if (!el) return;
+          const startTime = performance.now();
+          const tick = (now) => {
+            const progress = Math.min(1, (now - startTime) / duration);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            el.textContent = Math.round(start + (end - start) * eased).toLocaleString();
+            if (progress < 1) requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }
+
+        function runSlideAnimations(idx) {
+          const m = state.metrics;
+          if (!m) return;
+
+          if (idx === 0) {
+            const dateEl = document.getElementById('odometer-date');
+            const timeEl = document.getElementById('odometer-time');
+            setTimeout(() => {
+              if (dateEl) dateEl.textContent = m.firstClimbDateStr;
+              if (timeEl) timeEl.textContent = m.firstClimbTimeStr;
+            }, 320);
+          } else if (idx === 1) {
+            animateValue(document.getElementById('sessions-counter'), 0, m.totalSessions, 850);
+            animateValue(document.getElementById('attempts-counter'), 0, m.totalAttempts, 1050);
+            animateValue(document.getElementById('sends-counter'), 0, m.totalSends, 1050);
+          } else if (idx === 2) {
+            const peakBox = document.getElementById('year-peak-box');
+            const arrowEl = document.getElementById('prog-arrow');
+            setTimeout(() => {
+              if (arrowEl) arrowEl.classList.add('scale-110');
+              if (peakBox) peakBox.classList.remove('opacity-0', 'scale-90', 'translate-y-3');
+            }, 420);
+          } else if (idx === 3) {
+            // Animate Top 5 Grades bars & numbers
+            document.querySelectorAll('[data-grade-bar]').forEach((bar, i) => {
+              setTimeout(() => {
+                bar.style.width = bar.getAttribute('data-grade-bar') + '%';
+              }, 140 + i * 110);
+            });
+            document.querySelectorAll('[data-grade-count]').forEach((el) => {
+              const target = parseInt(el.getAttribute('data-grade-count'), 10) || 0;
+              animateValue(el, 0, target, 850);
+            });
+          } else if (idx === 6 || idx === 7 || idx === 8) {
+            document.querySelectorAll('[data-rank-bar]').forEach((bar, i) => {
+              setTimeout(() => {
+                bar.style.width = bar.getAttribute('data-rank-bar') + '%';
+              }, 120 + i * 90);
+            });
+          } else if (idx === 9) {
+            const card = document.getElementById('wrapped-poster-card');
+            if (card) {
+              card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = (e.clientX - rect.left) / rect.width - 0.5;
+                const y = (e.clientY - rect.top) / rect.height - 0.5;
+                card.style.transform = `rotateY(${x * 10}deg) rotateX(${-y * 10}deg)`;
+              });
+              card.addEventListener('mouseleave', () => {
+                card.style.transform = 'rotateY(0deg) rotateX(0deg)';
+              });
+            }
+          }
+        }
+
+        // Turns one of the app's inline SVG icons into an <img> the canvas can draw, in a given colour
+        function svgIconToImage(svg, color, size = 96) {
+          return new Promise(resolve => {
+            const markup = String(svg || '')
+              .replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" `)
+              .replace(/currentColor/g, color);
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = () => resolve(null); // icon is decoration: draw without it rather than fail
+            img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(markup);
+          });
+        }
+
+        // Draws the summary poster (1080×1350, Instagram portrait) to the hidden canvas.
+        // Mirrors the on-screen summary card: effort hero, then four equal tiles.
+        async function drawPoster(m) {
+          const W = 1080, H = 1350, PAD = 80;
+          const canvas = els.posterCanvas;
+          canvas.width = W;
+          canvas.height = H;
+          const ctx = canvas.getContext('2d');
+
+          // Use the same fonts as the app (loaded from Google Fonts); fall back quietly if offline
+          const DISPLAY = '"Space Grotesk", system-ui, sans-serif';
+          const BODY = 'Inter, system-ui, sans-serif';
+          try {
+            await Promise.all([
+              document.fonts.load(`800 64px "Space Grotesk"`),
+              document.fonts.load(`700 64px "Space Grotesk"`),
+              document.fonts.load(`600 28px Inter`),
+              document.fonts.load(`700 28px Inter`)
+            ]);
+          } catch (e) { /* system fonts will do */ }
+          const font = (weight, size, family = DISPLAY) => `${weight} ${size}px ${family}`;
+          const setSpacing = px => { if ('letterSpacing' in ctx) ctx.letterSpacing = `${px}px`; };
+
+          const best = bestGrade(m);
+          const plural = (n, word) => `${n} ${n === 1 ? word : word + 's'}`;
+          const gym = m.top3Gyms[0];
+          const holdName = m.top5Holds[0]?.name || '—';
+          const styleName = m.top5Styles[0]?.name || '—';
+          const [holdImg, styleImg] = await Promise.all([
+            svgIconToImage(resolveHoldIcon(holdName), '#A855F7'),
+            svgIconToImage(resolveStyleIcon(styleName), '#A855F7')
+          ]);
+
+          // Background: dark base with soft colour glows (no hard-edged band)
+          ctx.fillStyle = '#121212';
+          ctx.fillRect(0, 0, W, H);
+          const glow = (x, y, r, color) => {
+            const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+            g.addColorStop(0, color);
+            g.addColorStop(1, 'rgba(18,18,18,0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, W, H);
+          };
+          glow(120, 60, 620, 'rgba(56, 189, 248, 0.28)');
+          glow(980, 120, 560, 'rgba(168, 85, 247, 0.22)');
+          glow(1000, 1320, 640, 'rgba(255, 94, 26, 0.22)');
+
+          // Text that shrinks to fit, then wraps onto two lines if it still won't fit
+          const fitText = (text, maxW, maxSize, minSize, weight = 800) => {
+            const fits = (s, str) => { ctx.font = font(weight, s); return ctx.measureText(str).width <= maxW; };
+            for (let s = maxSize; s >= minSize; s -= 2) if (fits(s, text)) return { size: s, lines: [text] };
+            const words = String(text).split(' ');
+            for (let s = maxSize; s >= minSize - 10; s -= 2) {
+              for (let i = Math.ceil(words.length / 2); i < words.length; i++) {
+                const a = words.slice(0, i).join(' '), b = words.slice(i).join(' ');
+                if (fits(s, a) && fits(s, b)) return { size: s, lines: [a, b] };
+              }
+            }
+            return { size: minSize - 10, lines: [text] };
+          };
+
+          const roundBox = (x, y, w, h, r, fill, stroke) => {
+            ctx.beginPath();
+            ctx.roundRect(x, y, w, h, r);
+            ctx.fillStyle = fill;
+            ctx.fill();
+            if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke(); }
+          };
+
+          const label = (text, x, y, color = '#94A3B8', size = 22) => {
+            ctx.fillStyle = color;
+            ctx.font = font(700, size, BODY);
+            setSpacing(2);
+            ctx.fillText(text.toUpperCase(), x, y);
+            setSpacing(0);
+          };
+
+          // ---- Header ----
+          label('Griptonite Wrapped', PAD, 112, '#FACC15', 26);
+          // Year pill, top right
+          ctx.font = font(800, 30);
+          const yearW = ctx.measureText(String(m.year)).width + 40;
+          roundBox(W - PAD - yearW, 78, yearW, 50, 25, 'rgba(255,255,255,0.10)');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillText(String(m.year), W - PAD - yearW + 20, 114);
+          // "Your Climbs 2026"
+          ctx.font = font(800, 76);
+          ctx.fillStyle = '#FFFFFF';
+          const titleA = 'Your Climbs ';
+          ctx.fillText(titleA, PAD, 210);
+          ctx.fillStyle = '#38BDF8';
+          ctx.fillText(String(m.year), PAD + ctx.measureText(titleA).width, 210);
+
+          // ---- Hero: sessions | sends ----
+          const heroY = 250, heroH = 330;
+          const heroGrad = ctx.createLinearGradient(PAD, heroY, W - PAD, heroY + heroH);
+          heroGrad.addColorStop(0, 'rgba(45, 212, 191, 0.22)');
+          heroGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.15)');
+          heroGrad.addColorStop(1, 'rgba(168, 85, 247, 0.16)');
+          roundBox(PAD, heroY, W - PAD * 2, heroH, 36, heroGrad, 'rgba(56, 189, 248, 0.40)');
+          ctx.fillStyle = 'rgba(255,255,255,0.15)';
+          ctx.fillRect(W / 2 - 1, heroY + 40, 2, heroH - 80);
+          const heroStat = (x, value, text, color, sub) => {
+            const fit = fitText(String(value), 360, 170, 90);
+            ctx.fillStyle = color;
+            ctx.font = font(800, fit.size);
+            ctx.fillText(String(value), x, heroY + 185);
+            label(text, x, heroY + 245, '#E2E8F0', 28);
+            if (sub) { ctx.fillStyle = '#94A3B8'; ctx.font = font(500, 28, BODY); ctx.fillText(sub, x, heroY + 288); }
+          };
+          heroStat(PAD + 44, m.totalSessions, m.totalSessions === 1 ? 'Session' : 'Sessions', '#2DD4BF');
+          heroStat(W / 2 + 44, m.totalSends, m.totalSends === 1 ? 'Send' : 'Sends', '#38BDF8', `from ${plural(m.totalAttempts, 'attempt')}`);
+
+          // ---- Four equal tiles ----
+          const tileW = (W - PAD * 2 - 30) / 2, tileH = 320;
+          const col = [PAD, PAD + tileW + 30];
+          const row = [610, 960];
+          const tile = (x, y, text) => {
+            roundBox(x, y, tileW, tileH, 32, 'rgba(255,255,255,0.07)', 'rgba(255,255,255,0.10)');
+            label(text, x + 36, y + 58);
+          };
+          const subLine = (text, x, y, color = '#CBD5E1') => {
+            ctx.fillStyle = color;
+            ctx.font = font(600, 30, BODY);
+            ctx.fillText(text, x, y);
+          };
+
+          // Best grade: big grade, "SENT / date" beside it
+          {
+            const x = col[0], y = row[0];
+            tile(x, y, 'Best Grade');
+            const fit = fitText(best.grade, tileW - 72 - 150, 140, 70);
+            ctx.fillStyle = '#FACC15';
+            ctx.font = font(800, fit.size);
+            const base = y + 230;
+            ctx.fillText(best.grade, x + 36, base);
+            const sideX = x + 36 + ctx.measureText(best.grade).width + 26;
+            if (best.dated) {
+              label('Sent', sideX, base - 48, '#94A3B8', 22);
+              ctx.fillStyle = '#E2E8F0';
+              ctx.font = font(600, 32, BODY);
+              ctx.fillText(best.date, sideX, base - 6);
+            } else if (best.name) {
+              const nameFit = fitText(best.name, x + tileW - 36 - sideX, 30, 22, 600);
+              ctx.fillStyle = '#E2E8F0';
+              ctx.font = font(600, nameFit.size);
+              nameFit.lines.forEach((l, i) => ctx.fillText(l, sideX, base - 6 - (nameFit.lines.length - 1 - i) * (nameFit.size + 4)));
+            }
+          }
+
+          // #1 hold & style: icon + name, twice
+          {
+            const x = col[1], y = row[0];
+            tile(x, y, '#1 Hold & Style');
+            const iconSize = 56;
+            [[holdImg, holdName, y + 150], [styleImg, styleName, y + 245]].forEach(([img, name, cy]) => {
+              if (img) ctx.drawImage(img, x + 36, cy - iconSize / 2 - 10, iconSize, iconSize);
+              const textX = x + 36 + iconSize + 20;
+              const fit = fitText(name, x + tileW - 36 - textX, 52, 32);
+              ctx.fillStyle = '#A855F7';
+              ctx.font = font(800, fit.size);
+              ctx.fillText(fit.lines.join(' '), textX, cy + fit.size * 0.35 - 10);
+            });
+          }
+
+          // Peak month
+          {
+            const x = col[0], y = row[1];
+            tile(x, y, 'Peak Month');
+            const fit = fitText(m.peakMonthName, tileW - 72, 84, 48);
+            ctx.fillStyle = '#FF8A50';
+            ctx.font = font(800, fit.size);
+            ctx.fillText(m.peakMonthName, x + 36, y + 175);
+            subLine(plural(m.peakMonthSessions, 'session'), x + 36, y + tileH - 48);
+          }
+
+          // #1 gym: name wraps onto two lines if long
+          {
+            const x = col[1], y = row[1];
+            tile(x, y, '#1 Gym');
+            const name = gym?.name || 'Home Climbing Wall';
+            const fit = fitText(name, tileW - 72, 60, 40);
+            ctx.fillStyle = '#2DD4BF';
+            ctx.font = font(800, fit.size);
+            const first = y + 100 + Math.round(fit.size * 0.74);
+            fit.lines.forEach((l, i) => ctx.fillText(l, x + 36, first + i * (fit.size + 8)));
+            subLine(plural(gym?.sessions ?? 0, 'session'), x + 36, y + tileH - 48);
+          }
+
+          // Footer disclaimer: the image gets shared on its own, so it carries the note too
+          ctx.fillStyle = '#64748B';
+          ctx.font = font(500, 22, BODY);
+          ctx.textAlign = 'center';
+          ctx.fillText('Unofficial fan project · not affiliated with Griptonite', W / 2, H - 28);
+          ctx.textAlign = 'left';
+
+          return canvas;
+        }
+
+        let posterBusy = false;
+        // Save the poster. Phones get the share sheet (with "Save Image"); everything else
+        // downloads a real file. A data: URL link is avoided: iOS Safari and in-app browsers ignore it.
+        async function generatePosterPNG() {
+          const m = state.metrics;
+          if (!m || posterBusy) return;
+          posterBusy = true;
+          try {
+            const canvas = await drawPoster(m);
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+            if (!blob) throw new Error('Could not create the image.');
+            const fileName = `griptonite-wrapped-${m.year}.png`;
+            const file = new File([blob], fileName, { type: 'image/png' });
+
+            const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+            if (isTouch && navigator.canShare && navigator.canShare({ files: [file] })) {
+              try {
+                await navigator.share({ files: [file], title: `Griptonite Wrapped ${m.year}` });
+                showToast('Image ready to save or share');
+                return;
+              } catch (err) {
+                if (err && err.name === 'AbortError') return; // user closed the share sheet
+                // anything else: fall through to a normal download
+              }
+            }
+
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = fileName;
+            link.rel = 'noopener';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+            showToast('PNG saved to your downloads');
+          } catch (err) {
+            console.error('Poster export failed:', err);
+            showToast("Couldn't create the image. Please try again.");
+          } finally {
+            posterBusy = false;
+          }
+        }
+
+        // -------------------------------------------------------------------
+        // 6. SLIDE RENDERER (USER'S EXACT 10-SLIDE STORYBOARD)
+        // -------------------------------------------------------------------
+        function renderSlide(idx) {
+          const m = state.metrics;
+          if (!m) return;
+
+          const pair = SLIDE_AURORAS[idx % SLIDE_AURORAS.length];
+          els.auroraTop.style.background = pair[0];
+          els.auroraBottom.style.background = pair[1];
+
+          let html = '';
+
+          // -----------------------------------------------------------------
+          // SLIDE 1: "Let's start at the beginning"
+          // Date and time of first climb (first-session hardest climb is shown on slide 3)
+          // -----------------------------------------------------------------
+          if (idx === 0) {
+            html = `
+              <div class="text-center anim-pop">
+                <p class="text-sm sm:text-base uppercase tracking-widest font-bold text-[#38BDF8] mb-2">
+                  Let's start at the beginning
+                </p>
+
+                <div class="my-5">
+                  <div class="text-xs sm:text-sm uppercase tracking-widest font-semibold text-slate-300">First Climb Logged</div>
+                  <div id="odometer-date" class="font-display text-5xl sm:text-6xl font-extrabold tracking-tight text-white mt-1">
+                    1 January
+                  </div>
+                  <div id="odometer-time" class="font-display text-3xl sm:text-4xl font-bold text-[#FACC15] mt-1">
+                    00:00
+                  </div>
+                </div>
+              </div>
+            `;
+          }
+
+          // -----------------------------------------------------------------
+          // SLIDE 2: Total Number of Sessions + Total Attempts & Sends
+          // -----------------------------------------------------------------
+          else if (idx === 1) {
+            html = `
+              <div class="text-center anim-pop">
+                <p class="text-xs uppercase tracking-widest font-bold text-[#2DD4BF] mb-2">
+                  Your ${m.year} Volume
+                </p>
+                <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mb-5">
+                  Every session & burn counted
+                </h2>
+
+                <!-- Total Sessions Hero Card -->
+                <div class="rounded-3xl bg-gradient-to-br from-[#2DD4BF]/25 via-[#38BDF8]/15 to-[#A855F7]/20 border border-[#2DD4BF]/45 p-6 mb-4 shadow-2xl">
+                  <div class="text-xs uppercase tracking-widest font-bold text-[#2DD4BF] mb-1">
+                    Total Sessions
+                  </div>
+                  <div id="sessions-counter" class="font-display text-6xl sm:text-7xl font-extrabold text-white leading-none">
+                    0
+                  </div>
+                  <div class="text-xs text-slate-300 mt-2">
+                    chalked-up visits in ${m.year}
+                  </div>
+                </div>
+
+                <!-- Total Attempts & Total Sends -->
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                  <div class="rounded-3xl bg-white/[0.07] border border-white/15 p-5">
+                    <div class="text-[11px] uppercase tracking-widest font-bold text-[#FF5E1A] mb-1">
+                      Total Attempts
+                    </div>
+                    <div id="attempts-counter" class="font-display text-4xl sm:text-5xl font-extrabold text-white">
+                      0
+                    </div>
+                    <div class="text-xs text-slate-400 mt-1">burns logged</div>
+                  </div>
+
+                  <div class="rounded-3xl bg-white/[0.07] border border-white/15 p-5">
+                    <div class="text-[11px] uppercase tracking-widest font-bold text-[#FACC15] mb-1">
+                      Total Sends
+                    </div>
+                    <div id="sends-counter" class="font-display text-4xl sm:text-5xl font-extrabold text-white">
+                      0
+                    </div>
+                    <div class="text-xs text-slate-400 mt-1">unique tops</div>
+                  </div>
+                </div>
+
+                <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs text-slate-200">
+                  <span class="font-bold text-[#38BDF8]">${m.sendEfficiencyPct}%</span> send-to-attempt conversion
+                </div>
+              </div>
+            `;
+          }
+
+          // -----------------------------------------------------------------
+          // SLIDE 3: Hardest Climb in First Session -> Hardest Climb of the Year
+          // -----------------------------------------------------------------
+          else if (idx === 2) {
+            html = `
+              <div class="text-center anim-pop">
+                <p class="text-xs uppercase tracking-widest font-bold text-[#FF5E1A] mb-2">
+                  Level Up
+                </p>
+                <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mb-5">
+                  How far you pushed your limit
+                </h2>
+
+                <div class="space-y-3">
+                  <!-- Start: Hardest Climb in First Session -->
+                  <div class="rounded-3xl bg-white/[0.07] border border-white/15 p-5">
+                    <div class="text-[11px] uppercase tracking-widest text-slate-400 font-bold">
+                      Hardest Climb in First Session
+                    </div>
+                    <div class="font-display text-4xl sm:text-5xl font-extrabold text-slate-200 mt-1">
+                      ${escapeHtml(m.firstSessionHardest.grade)}
+                    </div>
+                    <div class="font-display font-bold text-sm text-slate-300 mt-1 truncate">
+                      ${escapeHtml(m.firstSessionHardest.name)}
+                    </div>
+                  </div>
+
+                  <!-- Animated Upward Progression Arrow -->
+                  <div id="prog-arrow" class="w-12 h-12 mx-auto rounded-full bg-gradient-to-b from-[#FF5E1A] to-[#FACC15] text-[#121212] flex items-center justify-center shadow-lg shadow-[#FF5E1A]/30 transition-transform duration-700">
+                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                    </svg>
+                  </div>
+
+                  <!-- End: Hardest Climb of the Year -->
+                  <div id="year-peak-box" class="opacity-0 scale-90 translate-y-3 transition-all duration-700 rounded-3xl bg-gradient-to-br from-[#FF5E1A]/30 via-[#F43F5E]/20 to-[#FACC15]/25 border-2 border-[#FACC15]/60 p-6 shadow-2xl">
+                    <span class="inline-block px-3 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-widest bg-[#FACC15] text-[#121212] mb-2">
+                      Hardest Climb of ${m.year}
+                    </span>
+                    <div class="font-display text-6xl sm:text-7xl font-extrabold text-[#FACC15] leading-none">
+                      ${escapeHtml(m.yearHardest.grade)}
+                    </div>
+                    <div class="font-display font-bold text-lg sm:text-xl text-white mt-2 truncate">
+                      ${escapeHtml(m.yearHardest.name)}
+                    </div>
+                    <div class="text-xs text-slate-300 mt-1">
+                      ${escapeHtml(m.yearHardest.gym)}${m.yearHardest.sendDateStr !== '—' ? ` • Sent ${escapeHtml(m.yearHardest.sendDateStr)}` : ''}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `;
+          }
+
+          // -----------------------------------------------------------------
+          // SLIDE 4: Animated Stats of How Many Climbs Sent of Top 5 Grades
+          // -----------------------------------------------------------------
+          else if (idx === 3) {
+            const maxSent = Math.max(1, ...m.top5Grades.map(g => g.count));
+            const rowsHtml = m.top5Grades.map((row, i) => {
+              const color = HOLD_COLORS[i % HOLD_COLORS.length];
+              const pct = Math.max(14, Math.round((row.count / maxSent) * 100));
+              return `
+                <div class="py-2.5 border-b border-white/10 last:border-b-0 anim-slide-up" style="animation-delay: ${i * 0.09}s">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <div class="flex items-center gap-2.5">
+                      <span class="font-display font-extrabold text-sm px-2.5 py-0.5 rounded-lg text-[#121212]" style="background: ${color.hex}">
+                        ${escapeHtml(row.grade)}
+                      </span>
+                      ${row.flashes > 0 ? `<span class="text-[11px] font-semibold text-[#FACC15]">⚡ ${row.flashes} ${row.flashes === 1 ? 'flash' : 'flashes'}</span>` : ''}
+                    </div>
+                    <div class="font-display font-extrabold text-base sm:text-lg text-white">
+                      <span data-grade-count="${row.count}">0</span>
+                      <span class="text-xs font-medium text-slate-400 ml-1">${row.count === 1 ? 'send' : 'sends'}</span>
+                    </div>
+                  </div>
+                  <div class="w-full h-3.5 rounded-full bg-white/10 overflow-hidden">
+                    <div
+                      data-grade-bar="${pct}"
+                      class="h-full rounded-full transition-all duration-1000 ease-out"
+                      style="width: 0%; background: ${color.hex};"
+                    ></div>
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+            html = `
+              <div class="anim-pop">
+                <p class="text-xs uppercase tracking-widest font-bold text-[#A855F7] mb-1">
+                  Send Breakdown
+                </p>
+                <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mb-1">
+                  Your Top 5 Grades Sent
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-300 mb-4">
+                  Unique problems topped across your highest grades
+                </p>
+
+                <div class="rounded-3xl bg-white/[0.07] border border-white/15 backdrop-blur-xl px-5 py-2 shadow-2xl">
+                  ${rowsHtml}
+                </div>
+              </div>
+            `;
+          }
+
+          // -----------------------------------------------------------------
+          // SLIDE 5: Peak Month, Favorite Day & Favorite Time
+          // -----------------------------------------------------------------
+          else if (idx === 4) {
+            const maxMonth = Math.max(1, ...m.monthCounts);
+            const barsHtml = m.monthCounts.map((cnt, mIdx) => {
+              const heightPct = Math.max(10, Math.round((cnt / maxMonth) * 100));
+              const isPeak = mIdx === m.peakMonthIdx && cnt > 0;
+              return `
+                <div class="flex-1 flex flex-col items-center gap-1.5">
+                  <span class="text-[10px] font-bold ${isPeak ? 'text-[#FACC15]' : 'text-slate-400'}">${cnt || ''}</span>
+                  <div class="w-full h-24 flex items-end justify-center">
+                    <div
+                      class="w-full max-w-[18px] rounded-t-lg transition-all duration-700 ${isPeak ? 'bg-gradient-to-t from-[#FF5E1A] to-[#FACC15]' : 'bg-white/20'}"
+                      style="height: ${heightPct}%"
+                    ></div>
+                  </div>
+                  <span class="text-[10px] font-bold ${isPeak ? 'text-white' : 'text-slate-400'}">${SHORT_MONTHS[mIdx]}</span>
+                </div>
+              `;
+            }).join('');
+
+            html = `
+              <div class="anim-pop">
+                <div class="mb-4">
+                  <p class="text-xs uppercase tracking-widest font-bold text-[#FACC15] mb-1">
+                    Your Climbing Rhythm
+                  </p>
+                  <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white">
+                    ${escapeHtml(m.peakMonthName)} was your peak month
+                  </h2>
+                  <p class="text-sm text-slate-300 mt-1">
+                    You logged <span class="font-bold text-white">${m.peakMonthSessions} ${m.peakMonthSessions === 1 ? 'session' : 'sessions'}</span> in ${escapeHtml(m.peakMonthName)}.
+                  </p>
+                </div>
+
+                <!-- 12-Month Bar Chart -->
+                <div class="rounded-3xl bg-white/[0.07] border border-white/15 p-4 sm:p-5 mb-4">
+                  <div class="h-32 flex items-end justify-between gap-1.5 pt-4">
+                    ${barsHtml}
+                  </div>
+                </div>
+
+                <!-- Favorite Day & Favorite Time -->
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="rounded-2xl bg-white/[0.07] border border-white/15 p-4">
+                    <div class="w-8 h-8 rounded-xl bg-[#38BDF8]/20 text-[#38BDF8] flex items-center justify-center mb-2">
+                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                      </svg>
+                    </div>
+                    <div class="text-[11px] uppercase tracking-wider text-slate-400">Favorite Day</div>
+                    <div class="font-display text-xl sm:text-2xl font-extrabold text-white mt-0.5">
+                      ${escapeHtml(m.favoriteDayName)}s
+                    </div>
+                  </div>
+
+                  <div class="rounded-2xl bg-white/[0.07] border border-white/15 p-4">
+                    <div class="w-8 h-8 rounded-xl bg-[#2DD4BF]/20 text-[#2DD4BF] flex items-center justify-center mb-2">
+                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                    </div>
+                    <div class="text-[11px] uppercase tracking-wider text-slate-400">Favorite Time</div>
+                    <div class="font-display text-lg sm:text-xl font-extrabold text-white mt-0.5">
+                      ${escapeHtml(m.peakHourWindow)}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `;
+          }
+
+          // -----------------------------------------------------------------
+          // SLIDE 6: Longest Project Battle — Your Year's Nemesis
+          // Grade, Climb Name, Gym, Date of First Attempt, Date of Send, Attempts, Sessions
+          // -----------------------------------------------------------------
+          else if (idx === 5) {
+            const nem = m.nemesis;
+            html = `
+              <div class="anim-pop">
+                <p class="text-xs uppercase tracking-widest font-bold text-[#F43F5E] mb-1">
+                  Longest Project Battle
+                </p>
+                <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mb-4">
+                  Your Year's Nemesis
+                </h2>
+
+                ${!nem ? `
+                <!-- Nothing sent yet: say so rather than show a made-up climb -->
+                <div class="rounded-3xl bg-gradient-to-br from-[#F43F5E]/20 via-[#FF5E1A]/15 to-[#A855F7]/15 border border-[#F43F5E]/40 p-6 shadow-2xl text-center">
+                  <div class="w-12 h-12 mx-auto rounded-2xl bg-[#F43F5E]/25 border border-[#F43F5E]/50 flex items-center justify-center text-[#F43F5E] mb-3">
+                    <div class="w-7 h-7">${HOLD_ICONS.Flag}</div>
+                  </div>
+                  <div class="font-display text-xl font-extrabold text-white">No nemesis yet</div>
+                  <p class="text-sm text-slate-300 mt-1">Once you send a climb that fought back, it'll show up here.</p>
+                </div>
+                ` : `
+                <div class="rounded-3xl bg-gradient-to-br from-[#F43F5E]/25 via-[#FF5E1A]/20 to-[#A855F7]/20 border border-[#F43F5E]/45 p-5 shadow-2xl">
+                  <!-- Header: Icon, Climb Name, Gym & Grade -->
+                  <div class="flex items-start justify-between gap-3 mb-4">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <div class="w-12 h-12 rounded-2xl bg-[#F43F5E]/25 border border-[#F43F5E]/50 flex items-center justify-center text-[#F43F5E] shrink-0">
+                        <div class="w-7 h-7">${resolveHoldIcon(nem.primaryHold)}</div>
+                      </div>
+                      <div class="min-w-0">
+                        <div class="font-display text-xl sm:text-2xl font-extrabold text-white leading-tight truncate">
+                          ${escapeHtml(nem.name)}
+                        </div>
+                        <div class="text-xs text-slate-300 mt-1 truncate">
+                          📍 ${escapeHtml(nem.gym)}
+                        </div>
+                      </div>
+                    </div>
+                    <span class="font-display text-2xl font-extrabold px-3.5 py-1.5 rounded-2xl bg-[#FACC15] text-[#121212] shrink-0">
+                      ${escapeHtml(nem.grade)}
+                    </span>
+                  </div>
+
+                  <!-- Attempts & Sessions Counters -->
+                  <div class="grid grid-cols-2 gap-2.5 mb-3">
+                    <div class="rounded-2xl bg-black/30 border border-white/10 p-3 text-center">
+                      <div class="font-display text-3xl font-extrabold text-[#FF5E1A]">${nem.attempts}</div>
+                      <div class="text-[11px] uppercase tracking-wider text-slate-300 font-bold">Attempts</div>
+                    </div>
+                    <div class="rounded-2xl bg-black/30 border border-white/10 p-3 text-center">
+                      <div class="font-display text-3xl font-extrabold text-[#38BDF8]">${nem.sessions}</div>
+                      <div class="text-[11px] uppercase tracking-wider text-slate-300 font-bold">${nem.sessions === 1 ? 'Session' : 'Sessions'}</div>
+                    </div>
+                  </div>
+
+                  <!-- First Attempt Date & Send Date -->
+                  <div class="rounded-2xl bg-black/25 border border-white/10 p-3.5 space-y-2 text-xs sm:text-sm">
+                    <div class="flex items-center justify-between">
+                      <span class="text-slate-400">First Attempt</span>
+                      <span class="font-display font-bold text-white">${escapeHtml(nem.firstAttemptDateStr)}</span>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-white/10">
+                      <span class="text-slate-400">Date of Send</span>
+                      <span class="font-display font-bold text-[#2DD4BF]">${escapeHtml(nem.sendDateStr)}</span>
+                    </div>
+                  </div>
+                </div>
+                `}
+              </div>
+            `;
+          }
+
+          // -----------------------------------------------------------------
+          // SLIDE 7: Top Five Hold Types
+          // -----------------------------------------------------------------
+          else if (idx === 6) {
+            const maxHold = Math.max(1, ...m.top5Holds.map(h => h.count));
+            const holdsHtml = m.top5Holds.map((h, i) => {
+              const color = HOLD_COLORS[i % HOLD_COLORS.length];
+              const pct = Math.max(18, Math.round((h.count / maxHold) * 100));
+              return `
+                <div class="py-2.5 border-b border-white/10 last:border-b-0 anim-slide-up" style="animation-delay: ${i * 0.08}s">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <div class="flex items-center gap-3">
+                      <span class="font-display font-extrabold text-sm text-slate-400 w-4">${i + 1}</span>
+                      <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background: ${color.hex}25; color: ${color.hex}; border: 1px solid ${color.hex}50;">
+                        <div class="w-5 h-5">${resolveHoldIcon(h.name)}</div>
+                      </div>
+                      <span class="font-display font-bold text-base sm:text-lg text-white">${escapeHtml(h.name)}</span>
+                    </div>
+                    <span class="text-xs font-bold text-slate-300">${h.count} ${h.count === 1 ? 'climb' : 'climbs'}</span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+                    <div data-rank-bar="${pct}" class="h-full rounded-full transition-all duration-700" style="width: 0%; background: ${color.hex};"></div>
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+            html = `
+              <div class="anim-pop">
+                <p class="text-xs uppercase tracking-widest font-bold text-[#FF5E1A] mb-1">
+                  Grip DNA
+                </p>
+                <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mb-4">
+                  Top Five Hold Types
+                </h2>
+
+                <div class="rounded-3xl bg-white/[0.07] border border-white/15 backdrop-blur-xl px-5 py-2 shadow-2xl">
+                  ${holdsHtml}
+                </div>
+              </div>
+            `;
+          }
+
+          // -----------------------------------------------------------------
+          // SLIDE 8: Top Five Climb Styles
+          // -----------------------------------------------------------------
+          else if (idx === 7) {
+            const maxStyle = Math.max(1, ...m.top5Styles.map(s => s.count));
+            const stylesHtml = m.top5Styles.map((st, i) => {
+              const color = HOLD_COLORS[(i + 1) % HOLD_COLORS.length];
+              const pct = Math.max(18, Math.round((st.count / maxStyle) * 100));
+              return `
+                <div class="py-2.5 border-b border-white/10 last:border-b-0 anim-slide-up" style="animation-delay: ${i * 0.08}s">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <div class="flex items-center gap-3">
+                      <span class="font-display font-extrabold text-sm text-slate-400 w-4">${i + 1}</span>
+                      <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background: ${color.hex}25; color: ${color.hex}; border: 1px solid ${color.hex}50;">
+                        <div class="w-5 h-5">${resolveStyleIcon(st.name)}</div>
+                      </div>
+                      <span class="font-display font-bold text-base sm:text-lg text-white">${escapeHtml(st.name)}</span>
+                    </div>
+                    <span class="text-xs font-bold text-slate-300">${st.count} ${st.count === 1 ? 'climb' : 'climbs'}</span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+                    <div data-rank-bar="${pct}" class="h-full rounded-full transition-all duration-700" style="width: 0%; background: ${color.hex};"></div>
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+            html = `
+              <div class="anim-pop">
+                <p class="text-xs uppercase tracking-widest font-bold text-[#38BDF8] mb-1">
+                  Movement & Angles
+                </p>
+                <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mb-4">
+                  Top Five Climb Styles
+                </h2>
+
+                <div class="rounded-3xl bg-white/[0.07] border border-white/15 backdrop-blur-xl px-5 py-2 shadow-2xl">
+                  ${stylesHtml}
+                </div>
+              </div>
+            `;
+          }
+
+          // -----------------------------------------------------------------
+          // SLIDE 9: Amount of Different Gyms Visited + Top 3 Gyms with Sessions
+          // -----------------------------------------------------------------
+          else if (idx === 8) {
+            const top3Html = m.top3Gyms.map((g, i) => {
+              const color = HOLD_COLORS[i % HOLD_COLORS.length];
+              const pct = Math.max(14, Math.round((g.sessions / m.totalSessions) * 100));
+              const badge = i === 0 ? '🏠 #1' : `#${i + 1}`;
+              return `
+                <div class="py-3 border-b border-white/10 last:border-b-0 anim-slide-up" style="animation-delay: ${i * 0.1}s">
+                  <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="text-xs font-extrabold px-2 py-0.5 rounded-full text-[#121212] shrink-0" style="background: ${color.hex}">
+                        ${badge}
+                      </span>
+                      <span class="font-display font-bold text-sm sm:text-base text-white truncate">
+                        ${escapeHtml(g.name)}
+                      </span>
+                    </div>
+                    <span class="font-display font-extrabold text-sm sm:text-base shrink-0" style="color: ${color.hex}">
+                      ${g.sessions} ${g.sessions === 1 ? 'session' : 'sessions'}
+                    </span>
+                  </div>
+                  <div class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden">
+                    <div data-rank-bar="${pct}" class="h-full rounded-full transition-all duration-700" style="width: 0%; background: ${color.hex};"></div>
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+            html = `
+              <div class="anim-pop">
+                <p class="text-xs uppercase tracking-widest font-bold text-[#2DD4BF] mb-2">
+                  Venues & Walls
+                </p>
+
+                <!-- Different Gyms Visited Hero -->
+                <div class="rounded-3xl bg-gradient-to-br from-[#2DD4BF]/25 via-[#38BDF8]/15 to-[#A855F7]/20 border border-[#2DD4BF]/45 p-5 mb-4 text-center shadow-2xl">
+                  <div class="font-display text-5xl sm:text-6xl font-extrabold text-white leading-none">
+                    ${m.gymsVisitedCount}
+                  </div>
+                  <div class="font-display font-bold text-base sm:text-lg text-[#2DD4BF] mt-1.5">
+                    Different ${m.gymsVisitedCount === 1 ? 'Gym' : 'Gyms'} Visited in ${m.year}
+                  </div>
+                </div>
+
+                <!-- Top 3 Gyms -->
+                <div class="rounded-3xl bg-white/[0.07] border border-white/15 backdrop-blur-xl px-5 py-2 shadow-2xl">
+                  <div class="text-[11px] uppercase tracking-widest font-bold text-slate-400 pt-2">
+                    Top ${m.top3Gyms.length} Gyms by Sessions
+                  </div>
+                  ${top3Html}
+                </div>
+              </div>
+            `;
+          }
+
+          // -----------------------------------------------------------------
+          // SLIDE 10: Summary Page + Downloadable PNG
+          // -----------------------------------------------------------------
+          else if (idx === 9) {
+            const best = bestGrade(m);
+            html = `
+              <div class="anim-pop tilt-card-wrapper">
+                <div id="wrapped-poster-card" class="tilt-card rounded-3xl bg-gradient-to-br from-[#1C1C22] via-[#151519] to-[#1E1B24] border border-white/20 p-5 sm:p-6 shadow-2xl">
+                  <div class="flex items-center justify-between mb-3">
+                    <span class="text-[11px] font-extrabold uppercase tracking-widest text-[#FACC15]">
+                      Griptonite Wrapped
+                    </span>
+                    <span class="font-display font-extrabold text-sm px-2.5 py-0.5 rounded-full bg-white/10 text-white">
+                      ${m.year}
+                    </span>
+                  </div>
+
+                  <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mb-4">
+                    Your Climbs <span class="text-[#38BDF8]">${m.year}</span>
+                  </h2>
+
+                  <!-- Hero: the year's effort. Sessions and sends are the headline numbers. -->
+                  <div class="rounded-2xl bg-gradient-to-br from-[#2DD4BF]/20 via-[#38BDF8]/15 to-[#A855F7]/15 border border-[#38BDF8]/35 p-4 sm:p-5 mb-3 grid grid-cols-2 gap-3">
+                    <div>
+                      <div class="font-display text-6xl sm:text-7xl font-extrabold text-[#2DD4BF] leading-none tabular-nums">${m.totalSessions}</div>
+                      <div class="text-xs sm:text-sm uppercase tracking-widest text-slate-200 font-bold mt-2">${m.totalSessions === 1 ? 'Session' : 'Sessions'}</div>
+                    </div>
+                    <div class="border-l border-white/15 pl-4">
+                      <div class="font-display text-6xl sm:text-7xl font-extrabold text-[#38BDF8] leading-none tabular-nums">${m.totalSends}</div>
+                      <div class="text-xs sm:text-sm uppercase tracking-widest text-slate-200 font-bold mt-2">${m.totalSends === 1 ? 'Send' : 'Sends'}</div>
+                      <div class="text-[11px] sm:text-xs text-slate-400 mt-0.5">from ${m.totalAttempts} ${m.totalAttempts === 1 ? 'attempt' : 'attempts'}</div>
+                    </div>
+                  </div>
+
+                  <!-- Four equal tiles: nothing here outranks the rest -->
+                  <div class="grid grid-cols-2 gap-2.5 mb-4">
+                    <!-- Best grade -->
+                    <div class="rounded-2xl bg-white/[0.06] p-3.5 border border-white/10 min-w-0">
+                      <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Best Grade</div>
+                      <!-- Grade is the big element; when it was sent sits beside it -->
+                      <div class="flex items-end gap-2.5 mt-1.5 min-w-0">
+                        <div class="font-display text-4xl sm:text-5xl font-extrabold text-[#FACC15] leading-none shrink-0">${escapeHtml(best.grade)}</div>
+                        <div class="min-w-0 pb-0.5">
+                          ${best.dated
+                            ? `<div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold leading-none">Sent</div>
+                               <div class="text-xs sm:text-sm font-semibold text-slate-200 mt-1 leading-none whitespace-nowrap">${escapeHtml(best.date)}</div>`
+                            : `<div class="text-xs sm:text-sm font-semibold text-slate-200 leading-tight line-clamp-2">${escapeHtml(best.name)}</div>`}
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- #1 hold & style -->
+                    <div class="rounded-2xl bg-white/[0.06] p-3.5 border border-white/10 min-w-0">
+                      <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">#1 Hold & Style</div>
+                      <div class="flex items-center gap-2 mt-1.5 min-w-0">
+                        <div class="w-5 h-5 text-[#A855F7] shrink-0">${resolveHoldIcon(m.top5Holds[0]?.name)}</div>
+                        <span class="font-display text-base sm:text-lg font-extrabold text-[#A855F7] truncate">${escapeHtml(m.top5Holds[0]?.name || '—')}</span>
+                      </div>
+                      <div class="flex items-center gap-2 mt-0.5 min-w-0">
+                        <div class="w-5 h-5 text-[#A855F7] shrink-0">${resolveStyleIcon(m.top5Styles[0]?.name)}</div>
+                        <span class="font-display text-base sm:text-lg font-extrabold text-[#A855F7] truncate">${escapeHtml(m.top5Styles[0]?.name || '—')}</span>
+                      </div>
+                    </div>
+
+                    <!-- Peak month -->
+                    <div class="rounded-2xl bg-white/[0.06] p-3.5 border border-white/10 min-w-0">
+                      <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Peak Month</div>
+                      <div class="font-display text-xl sm:text-2xl font-extrabold text-[#FF8A50] mt-1.5 leading-tight truncate">${escapeHtml(m.peakMonthName)}</div>
+                      <div class="text-xs sm:text-sm font-semibold text-slate-300 mt-0.5">${m.peakMonthSessions} ${m.peakMonthSessions === 1 ? 'session' : 'sessions'}</div>
+                    </div>
+
+                    <!-- #1 gym -->
+                    <div class="rounded-2xl bg-white/[0.06] p-3.5 border border-white/10 min-w-0">
+                      <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">#1 Gym</div>
+                      <div class="font-display text-base sm:text-lg font-extrabold text-[#2DD4BF] mt-1.5 leading-tight line-clamp-3 sm:line-clamp-2">${escapeHtml(m.top3Gyms[0]?.name || 'Home Climbing Wall')}</div>
+                      <div class="text-xs sm:text-sm font-semibold text-slate-300 mt-0.5">${m.top3Gyms[0]?.sessions ?? 0} ${(m.top3Gyms[0]?.sessions ?? 0) === 1 ? 'session' : 'sessions'}</div>
+                    </div>
+                  </div>
+
+                  <!-- Action Buttons -->
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      id="download-png-btn"
+                      class="py-3 px-4 rounded-full bg-white text-[#121212] hover:bg-[#38BDF8] font-display font-bold text-xs sm:text-sm transition active:scale-95 cursor-pointer"
+                    >
+                      Download PNG
+                    </button>
+                    <button
+                      type="button"
+                      id="copy-summary-btn"
+                      class="py-3 px-4 rounded-full bg-white/12 hover:bg-white/20 text-white border border-white/20 font-display font-bold text-xs sm:text-sm transition active:scale-95 cursor-pointer"
+                    >
+                      Copy Summary
+                    </button>
+                  </div>
+                  <p class="mt-3 text-center text-[10px] text-slate-500">Unofficial fan project · not affiliated with Griptonite</p>
+                </div>
+              </div>
+            `;
+          }
+
+          els.slideViewport.innerHTML = html;
+
+          if (idx === 9) {
+            const dlBtn = document.getElementById('download-png-btn');
+            const cpBtn = document.getElementById('copy-summary-btn');
+            if (dlBtn) dlBtn.addEventListener('click', generatePosterPNG);
+            if (cpBtn) cpBtn.addEventListener('click', () => {
+              const best = bestGrade(m);
+              const plural = (n, word) => `${n} ${n === 1 ? word : word + 's'}`;
+              const summary = [
+                `🧗 Griptonite Wrapped ${m.year}`,
+                `• Total Sessions: ${m.totalSessions}`,
+                `• Total Sends: ${m.totalSends} (from ${plural(m.totalAttempts, 'attempt')})`,
+                `• Best Grade: ${best.grade}${best.sub ? ` (${best.sub})` : ''}`,
+                `• #1 Hold: ${m.top5Holds[0]?.name} | #1 Style: ${m.top5Styles[0]?.name}`,
+                `• Peak Month: ${m.peakMonthName} (${plural(m.peakMonthSessions, 'session')})`,
+                `• #1 Gym: ${m.top3Gyms[0]?.name} — ${plural(m.top3Gyms[0]?.sessions ?? 0, 'session')}`
+              ].join('\n');
+              copyTextFallback(summary);
+            });
+          }
+
+          updateProgressUI();
+          runSlideAnimations(idx);
+        }
+        // -------------------------------------------------------------------
+        // 8. STORY NAVIGATION & AUTO-PLAY LOOP
+        // -------------------------------------------------------------------
+        function startStory(rawData, yearOverride = null) {
+          state.rawData = rawData;
+          state.metrics = computeMetrics(rawData, yearOverride);
+          state.currentSlide = 0;
+          state.slideElapsed = 0;
+
+          // Populate year dropdown if multiple years exist
+          if (state.metrics.availableYears.length > 1) {
+            els.yearSelectorWrap.classList.remove('hidden');
+            els.yearSelect.innerHTML = state.metrics.availableYears
+              .map(y => `<option value="${y}" ${y === state.metrics.year ? 'selected' : ''}>${y}</option>`)
+              .join('');
+          }
+
+          els.landingScreen.classList.add('hidden');
+          els.storyScreen.classList.remove('hidden');
+
+          buildProgressBars();
+          renderSlide(0);
+          resetAutoTimer();
+        }
+
+        function goToSlide(idx) {
+          if (idx < 0) idx = 0;
+          if (idx >= state.totalSlides) idx = 0; // Replay from start
+          state.currentSlide = idx;
+          state.slideElapsed = 0;
+          renderSlide(idx);
+          resetAutoTimer();
+        }
+
+        function nextSlide() {
+          goToSlide(state.currentSlide + 1);
+        }
+
+        function prevSlide() {
+          if (state.currentSlide > 0) {
+            goToSlide(state.currentSlide - 1);
+          }
+        }
+
+        function resetAutoTimer() {
+          clearInterval(state.progressTick);
+          state.slideElapsed = 0;
+          if (!state.autoPlay) {
+            updateProgressUI();
+            return;
+          }
+          state.progressTick = setInterval(() => {
+            state.slideElapsed += 100;
+            if (state.slideElapsed >= state.slideDuration) {
+              if (state.currentSlide < state.totalSlides - 1) {
+                nextSlide();
+              } else {
+                state.autoPlay = false;
+                updateAutoIcon();
+                clearInterval(state.progressTick);
+              }
+            }
+            updateProgressUI();
+          }, 100);
+        }
+
+        function updateAutoIcon() {
+          els.autoplayIcon.innerHTML = state.autoPlay
+            ? '<path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"/>'
+            : '<path d="M8 5v14l11-7z"/>';
+        }
+
+        // -------------------------------------------------------------------
+        // 9. FILE PARSING (.ZIP & DIRECT .JSON FILES)
+        // -------------------------------------------------------------------
+        async function handleFiles(fileList) {
+          if (!fileList || fileList.length === 0) return;
+
+          showStatus('Reading your Griptonite climbing data...');
+
+          try {
+            const combined = {
+              sessions: [],
+              routes: [],
+              attempts: [],
+              projects: [],
+              competitions: []
+            };
+
+            const ingestJsonObject = (fileName, parsed) => {
+              const lower = fileName.toLowerCase();
+              const arr = Array.isArray(parsed)
+                ? parsed
+                : (parsed?.data || parsed?.items || parsed?.records || []);
+
+              if (Array.isArray(arr)) {
+                if (lower.includes('session')) combined.sessions.push(...arr);
+                else if (lower.includes('route')) combined.routes.push(...arr);
+                else if (lower.includes('attempt')) combined.attempts.push(...arr);
+                else if (lower.includes('project')) combined.projects.push(...arr);
+                else if (lower.includes('comp')) combined.competitions.push(...arr);
+              } else if (parsed && typeof parsed === 'object') {
+                if (Array.isArray(parsed.sessions)) combined.sessions.push(...parsed.sessions);
+                if (Array.isArray(parsed.routes)) combined.routes.push(...parsed.routes);
+                if (Array.isArray(parsed.attempts)) combined.attempts.push(...parsed.attempts);
+                if (Array.isArray(parsed.projects)) combined.projects.push(...parsed.projects);
+                if (Array.isArray(parsed.competitions)) combined.competitions.push(...parsed.competitions);
+              }
+            };
+
+            for (const file of Array.from(fileList)) {
+              const fname = file.name.toLowerCase();
+
+              if (fname.endsWith('.zip') || file.type.includes('zip')) {
+                if (typeof window.JSZip === 'undefined') {
+                  throw new Error('JSZip library could not load (check internet connection) or upload extracted .json files directly.');
+                }
+                const arrayBuf = await file.arrayBuffer();
+                const zip = await window.JSZip.loadAsync(arrayBuf);
+                const entries = Object.keys(zip.files);
+
+                for (const entryName of entries) {
+                  const entry = zip.files[entryName];
+                  if (entry.dir || !entryName.toLowerCase().endsWith('.json')) continue;
+                  const text = await entry.async('string');
+                  if (!text.trim()) continue;
+                  const parsed = JSON.parse(text);
+                  ingestJsonObject(entryName, parsed);
+                }
+              } else if (fname.endsWith('.json') || file.type.includes('json')) {
+                const text = await file.text();
+                if (!text.trim()) continue;
+                const parsed = JSON.parse(text);
+                ingestJsonObject(file.name, parsed);
+              } else {
+                throw new Error(`Unsupported file "${file.name}". Please select a .zip or .json Griptonite export.`);
+              }
+            }
+
+            if (
+              combined.sessions.length === 0 &&
+              combined.attempts.length === 0 &&
+              combined.routes.length === 0 &&
+              combined.projects.length === 0
+            ) {
+              throw new Error('No climbing sessions or attempts were found in the uploaded file(s). Make sure you exported JSON format from Griptonite.');
+            }
+
+            showStatus(`Loaded ${combined.sessions.length} sessions & ${combined.attempts.length} attempts!`);
+            setTimeout(() => startStory(combined), 250);
+          } catch (err) {
+            console.error('Upload parse error:', err);
+            showStatus(err.message || 'Could not read export file. Please verify it is a valid Griptonite JSON/ZIP export.', true);
+          }
+        }
+
+        // -------------------------------------------------------------------
+        // 10. EVENT LISTENERS
+        // -------------------------------------------------------------------
+        els.fileInput.addEventListener('change', (e) => {
+          if (e.target.files && e.target.files.length > 0) {
+            handleFiles(e.target.files);
+            e.target.value = ''; // Allow re-selecting the same file
+          }
+        });
+
+        // Clicking dropzone background opens file picker (without double-triggering label/demo buttons)
+        els.dropzone.addEventListener('click', (e) => {
+          if (e.target.closest('#demo-btn') || e.target.closest('#upload-label') || e.target === els.fileInput) {
+            return;
+          }
+          els.fileInput.click();
+        });
+
+        els.dropzone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          els.dropzone.classList.add('border-[#38BDF8]', 'bg-white/[0.12]');
+        });
+
+        els.dropzone.addEventListener('dragleave', () => {
+          els.dropzone.classList.remove('border-[#38BDF8]', 'bg-white/[0.12]');
+        });
+
+        els.dropzone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          els.dropzone.classList.remove('border-[#38BDF8]', 'bg-white/[0.12]');
+          if (e.dataTransfer && e.dataTransfer.files) {
+            handleFiles(e.dataTransfer.files);
+          }
+        });
+
+        els.demoBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const demo = buildDemoData();
+          startStory(demo, 2026);
+        });
+
+        els.yearSelect.addEventListener('change', (e) => {
+          const yr = parseInt(e.target.value, 10);
+          if (state.rawData && Number.isFinite(yr)) {
+            startStory(state.rawData, yr);
+          }
+        });
+
+        els.backHomeBtn.addEventListener('click', () => {
+          clearInterval(state.progressTick);
+          els.storyScreen.classList.add('hidden');
+          els.landingScreen.classList.remove('hidden');
+        });
+
+        els.autoplayBtn.addEventListener('click', () => {
+          state.autoPlay = !state.autoPlay;
+          updateAutoIcon();
+          resetAutoTimer();
+          showToast(state.autoPlay ? 'Auto-advance on' : 'Auto-advance paused');
+        });
+
+        els.prevBtn.addEventListener('click', prevSlide);
+        els.nextBtn.addEventListener('click', nextSlide);
+        els.tapPrev.addEventListener('click', prevSlide);
+        els.tapNext.addEventListener('click', nextSlide);
+
+        els.shareStoryBtn.addEventListener('click', () => {
+          goToSlide(9);
+          setTimeout(generatePosterPNG, 350);
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (els.storyScreen.classList.contains('hidden')) return;
+          if (e.key === 'ArrowRight' || e.key === ' ') {
+            e.preventDefault();
+            nextSlide();
+          } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            prevSlide();
+          } else if (e.key === 'Escape') {
+            els.backHomeBtn.click();
+          }
+        });
+
+        updateAutoIcon();
+      } catch (fatalErr) {
+        console.error('Initialization error:', fatalErr);
+        const banner = document.getElementById('status-banner');
+        if (banner) {
+          banner.textContent = 'Startup error: ' + fatalErr.message;
+          banner.classList.remove('hidden');
+        }
+      }
+    });
+  </script>
+</body>
+</html>
