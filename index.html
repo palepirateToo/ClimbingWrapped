@@ -250,6 +250,7 @@
     /* Style chips: outlined and lightly tinted in their own colour */
     #slide-viewport [data-own-chip][data-own-chip] { border-color: var(--own) !important; background: color-mix(in srgb, var(--own) 10%, transparent); }
     .capturing-overlay #slide-viewport [data-own-chip] { background: rgba(0, 0, 0, 0.35); }
+    .capturing-overlay #slide-viewport [data-overlay-hide] { display: none !important; }
     .capturing-overlay #slide-viewport [data-own-chip] [data-own-color][data-own-color] { color: #ffffff !important; filter: none; }
     /* Overlay export: lift own colours so they still read on video */
     .capturing-overlay #slide-viewport [data-own-color] { filter: brightness(1.6) saturate(1.1); }
@@ -273,9 +274,15 @@
     #landing-screen #demo-btn { color: var(--ink) !important; border-color: var(--ink) !important; }
     #landing-screen select { color: var(--ink) !important; }
 
+    /* How-to steps on the start screen */
+    #howto summary { list-style: none; color: var(--ink); text-decoration-color: var(--accent); }
+    #howto summary::-webkit-details-marker { display: none; }
+    .howto-steps li { display: flex; align-items: flex-start; gap: 0.75rem; color: var(--ink); font-size: 0.95rem; line-height: 1.45; }
+    .howto-num { flex: none; width: 1.75rem; height: 1.75rem; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; margin-top: -0.1rem; background: var(--accent); color: var(--bg); font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-weight: 800; font-size: 0.9rem; }
+
     /* Transparent overlay export: swap to colours that read over video */
     /* (!important so these beat the per-slide colours applyTheme sets inline) */
-    .capturing-overlay { --ink: #ffffff !important; --muted: #ffffff !important; --accent: var(--pop) !important; --line: rgba(255, 255, 255, 0.35) !important; --track: rgba(255, 255, 255, 0.3) !important; --card: rgba(0, 0, 0, 0.35) !important; }
+    .capturing-overlay { --ink: #ffffff !important; --muted: #ffffff !important; --accent: var(--pop) !important; --line: rgba(255, 255, 255, 0.35) !important; --track: rgba(255, 255, 255, 0.3) !important; --card: rgba(255, 255, 255, 0.25) !important; } /* light tints read on the dark overlay card */
 
     /* Custom Scrollbar for dense content on small viewports */
     ::-webkit-scrollbar {
@@ -312,9 +319,24 @@
         Griptonite<br /><span class="landing-wrapped">Wrapped</span>
       </h1>
 
-      <p class="text-slate-300 text-base sm:text-lg max-w-md mb-8 leading-relaxed">
+      <p class="text-slate-300 text-base sm:text-lg max-w-md mb-4 leading-relaxed">
         Drop in your Griptonite export and see your climbing year: sends, projects, your nemesis and all.
       </p>
+
+      <!-- How to get the export from Griptonite (outside the drop area, so taps here don't open the file picker) -->
+      <details id="howto" class="mb-5 group">
+        <summary class="howto-toggle inline-flex items-center gap-2 cursor-pointer select-none font-display font-bold text-base sm:text-lg underline underline-offset-4 decoration-2">
+          How do I get my export?
+          <svg class="w-5 h-5 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </summary>
+        <ol class="howto-steps mt-4 space-y-3">
+          <li><span class="howto-num">1</span><span>Open the Griptonite app and go to your <strong>profile</strong>.</span></li>
+          <li><span class="howto-num">2</span><span>Open your <strong>logbook</strong>.</span></li>
+          <li><span class="howto-num">3</span><span>Tap <strong>Download</strong>.</span></li>
+          <li><span class="howto-num">4</span><span>Choose <strong>export as JSON</strong> and save the file somewhere you can find it.</span></li>
+          <li><span class="howto-num">5</span><span>Come back here, tap <strong>Upload your export</strong> and pick that file.</span></li>
+        </ol>
+      </details>
 
       <!-- Drop area: the whole block accepts a dragged-in file (no visible box) -->
       <div id="dropzone" class="relative mb-5">
@@ -334,7 +356,7 @@
             id="upload-label"
             class="w-full text-center px-6 py-4 rounded-full font-display font-bold text-base bg-white text-[#121212] hover:bg-[#FF8A50] transition-colors cursor-pointer active:scale-[0.98] select-none"
           >
-            Upload your export (.zip)
+            Upload your export
           </label>
 
           <button
@@ -455,6 +477,14 @@
         <button type="button" data-share="overlay" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-white/10 transition" role="menuitem">
           <span class="block font-display font-bold text-sm text-white">Transparent overlay</span>
           <span class="block text-xs text-white/55">Just the stats, to put over your climbing videos</span>
+        </button>
+        <button type="button" data-share="short" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-white/10 transition" role="menuitem">
+          <span class="block font-display font-bold text-sm text-white">Short overlay</span>
+          <span class="block text-xs text-white/55">Sessions, sends, best grade and top hold</span>
+        </button>
+        <button type="button" data-share="video" class="hidden w-full text-left px-3 py-2.5 rounded-xl hover:bg-white/10 transition" role="menuitem">
+          <span class="block font-display font-bold text-sm text-white">Animated stats (video)</span>
+          <span class="block text-xs text-white/55">The short overlay counting up, as an MP4</span>
         </button>
       </div>
       <button
@@ -868,15 +898,15 @@
         const CREAM = '#FFF5E8', DARK = '#16120F';
         const LANDING_THEME = { bg: '#3A3480', bgBottom: '#14122F', ink: CREAM, accent: '#C6FF3D', hold: '#433D8C' };
         const SLIDE_THEMES = [
-          { bg: '#FFF1E6', bgBottom: '#FFC9AD', ink: DARK, accent: '#E8401F', hold: '#FFD9C2' },  // first climb: peach fade + coral
-          { bg: '#F1FBF6', bgBottom: '#BFEBD6', ink: '#0B3D2E', accent: '#0F7B66', hold: '#C8EFDC' }, // totals: pale mint + green
-          { bg: '#17947A', bgBottom: '#0A5C4C', ink: CREAM, accent: '#FFD23F', hold: '#159273' }, // then vs now: teal + sunshine yellow
-          { bg: '#FFF9E6', bgBottom: '#FFE08A', ink: DARK, accent: '#D92B12', hold: '#FFE69A' },  // top grades: pale butter + red
-          { bg: '#FAF6FF', bgBottom: '#DCC8FF', ink: '#1B1240', accent: '#D6246E', hold: '#E4D6FF', card: 'rgba(27, 18, 64, 0.12)' }, // rhythm: pale lilac + pink
-          { bg: '#FFF4F2', bgBottom: '#FFC4BC', ink: DARK, accent: '#D61F1F', hold: '#FFD0CA' },  // nemesis: pale blush + red
-          { bg: '#FFFCF7', bgBottom: '#F8E2C4', ink: DARK, accent: '#1E1B4B', hold: '#F6E4CC' },  // top holds: pale cream, each hold its own colour
-          { bg: '#F0F6FF', bgBottom: '#BBD3FF', ink: '#0C1E4A', accent: '#1F5FD6', hold: '#C6DAFF' }, // top styles: pale sky + blue
-          { bg: '#FAF5EE', bgBottom: '#E6D2B8', ink: DARK, accent: '#E06A1F', hold: '#E8D8C3' },  // gyms: pale sand + orange
+          { bg: '#FFF1E6', bgBottom: '#FFC9AD', ink: DARK, accent: '#E8401F', pop: '#FF7A59', hold: '#FFD9C2' },  // first climb: peach fade + coral
+          { bg: '#F1FBF6', bgBottom: '#BFEBD6', ink: '#0B3D2E', accent: '#0F7B66', pop: '#4EE0B0', hold: '#C8EFDC' }, // totals: pale mint + green
+          { bg: '#17947A', bgBottom: '#0A5C4C', ink: CREAM, accent: '#FFD23F', pop: '#FFD23F', hold: '#159273' }, // then vs now: teal + sunshine yellow
+          { bg: '#FFF9E6', bgBottom: '#FFE08A', ink: DARK, accent: '#D92B12', pop: '#FF6B4A', hold: '#FFE69A' },  // top grades: pale butter + red
+          { bg: '#FAF6FF', bgBottom: '#DCC8FF', ink: '#1B1240', accent: '#D6246E', pop: '#FF5FA2', hold: '#E4D6FF', card: 'rgba(27, 18, 64, 0.12)' }, // rhythm: pale lilac + pink
+          { bg: '#FFF4F2', bgBottom: '#FFC4BC', ink: DARK, accent: '#D61F1F', pop: '#FF5A5A', hold: '#FFD0CA' },  // nemesis: pale blush + red
+          { bg: '#FFFCF7', bgBottom: '#F8E2C4', ink: DARK, accent: '#1E1B4B', pop: '#C6FF3D', hold: '#F6E4CC' },  // top holds: pale cream, each hold its own colour
+          { bg: '#F0F6FF', bgBottom: '#BBD3FF', ink: '#0C1E4A', accent: '#1F5FD6', pop: '#7FB2FF', hold: '#C6DAFF' }, // top styles: pale sky + blue
+          { bg: '#FAF5EE', bgBottom: '#E6D2B8', ink: DARK, accent: '#E06A1F', pop: '#FF9A4D', hold: '#E8D8C3' },  // gyms: pale sand + orange
           { bg: '#2E2A6E', bgBottom: '#120F33', ink: CREAM, accent: '#C6FF3D', hold: '#3A3580' }  // summary: navy + lime
         ];
         const themeFor = idx => SLIDE_THEMES[idx % SLIDE_THEMES.length];
@@ -934,7 +964,7 @@
         };
         const isLight = hex => luma(hex) > 150;
         // For the transparent overlay, a near-black accent would vanish on video: use the slide colour instead
-        const popColor = t => (luma(t.accent) > 70 ? t.accent : t.bg);
+        const popColor = t => t.pop || (luma(t.accent) > 70 ? t.accent : t.bg); // bright colour for the dark overlay card
         function applyTheme(t) {
           const r = document.documentElement.style;
           r.setProperty('--bg', t.bg);
@@ -1069,6 +1099,23 @@
 
         // The calendar day the climber logged it on. Griptonite writes times in the
         // climber's own timezone, so take the date straight from the text.
+        // This is Griptonite Wrapped 2026: only climbs logged in 2026 are ever used
+        const WRAPPED_YEAR = 2026;
+
+        // The year an item was logged in, from its date text where possible (so a late-night
+        // 31 December climb in another timezone still counts as that year). null if undated.
+        function itemYear(obj) {
+          const d = extractTimestamp(obj);
+          const key = extractDayKey(obj, d);
+          return key ? Number(key.slice(0, 4)) : null;
+        }
+
+        // How many sessions and attempts in an export are from the Wrapped year
+        function countWrappedYearItems(data) {
+          const inYear = item => itemYear(item) === WRAPPED_YEAR;
+          return (data?.sessions || []).filter(inYear).length + (data?.attempts || []).filter(inYear).length;
+        }
+
         function extractDayKey(obj, d) {
           const raw = rawTimestamp(obj);
           if (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}/.test(raw.trim())) return raw.trim().slice(0, 10);
@@ -1204,6 +1251,10 @@
         function extractBoolSend(item) {
           if (!item) return false;
           if (typeof item.success === 'boolean') return item.success; // Griptonite attempts.json
+          // Some exports write true/false as text or numbers ("true", 1, "yes")
+          if (item.success !== undefined && item.success !== null && item.success !== '') {
+            return ['true', '1', 'yes', 'y'].includes(String(item.success).trim().toLowerCase());
+          }
           if (typeof item.sent === 'boolean') return item.sent;
           if (typeof item.is_send === 'boolean') return item.is_send;
           if (typeof item.topped === 'boolean') return item.topped;
@@ -1287,23 +1338,13 @@
             }
           });
 
-          const yearSet = new Set();
-          [...allSessions, ...allAttempts].forEach(item => {
-            const d = extractTimestamp(item);
-            if (d) yearSet.add(d.getFullYear());
-          });
-          const availableYears = Array.from(yearSet).sort((a, b) => b - a);
-          const selectedYear = yearOverride || availableYears[0] || 2026;
+          // Always the Wrapped year (2026), whatever else the export holds
+          const selectedYear = WRAPPED_YEAR;
+          const availableYears = [WRAPPED_YEAR];
 
-          // Keep only the chosen year (undated items are kept). Never fall back to every year:
-          // that would quietly mix years into one Wrapped.
-          const filterByYear = (list) => {
-            if (availableYears.length <= 1) return list;
-            return list.filter(item => {
-              const d = extractTimestamp(item);
-              return !d || d.getFullYear() === selectedYear;
-            });
-          };
+          // Keep only items logged in 2026. Items with no date are left out too: they can't be
+          // shown to be from 2026, and other years must never leak into the Wrapped.
+          const filterByYear = (list) => list.filter(item => itemYear(item) === selectedYear);
 
           const sessions = filterByYear(allSessions);
           const chronoAttempts = [...filterByYear(allAttempts)].sort((a, b) => {
@@ -1452,7 +1493,9 @@
             // Griptonite projects are a wishlist: a project you never tried isn't a climb.
             // Ones you did try are already counted from attempts.json.
             const projectAttempts = Number(p.attempts) || 0;
-            if (!climbMap.has(canonicalKey) && projectAttempts > 0) {
+            const projectInYear = [p.completion_time, p.creation_time, rawTimestamp(p)]
+              .some(t => typeof t === 'string' && t.trim().slice(0, 4) === String(selectedYear));
+            if (!climbMap.has(canonicalKey) && projectAttempts > 0 && projectInYear) {
               const attrs = classifyAttributes(routeMeta, p);
               climbMap.set(canonicalKey, {
                 key: canonicalKey,
@@ -1827,13 +1870,18 @@
         async function saveCanvasImage(canvas, fileName, title) {
           const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
           if (!blob) throw new Error('Could not create the image.');
-          const file = new File([blob], fileName, { type: 'image/png' });
+          await saveBlob(blob, fileName, title, 'Image', 'PNG');
+        }
+
+        // Phones get the share sheet (save to Photos, Instagram…); everything else downloads the file
+        async function saveBlob(blob, fileName, title, kindLabel, formatLabel) {
+          const file = new File([blob], fileName, { type: blob.type });
 
           const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
           if (isTouch && navigator.canShare && navigator.canShare({ files: [file] })) {
             try {
               await navigator.share({ files: [file], title });
-              showToast('Image ready to save or share');
+              showToast(`${kindLabel} ready to save or share`);
               return;
             } catch (err) {
               if (err && err.name === 'AbortError') return; // user closed the share sheet
@@ -1850,7 +1898,7 @@
           link.click();
           link.remove();
           setTimeout(() => URL.revokeObjectURL(url), 4000);
-          showToast('PNG saved to your downloads');
+          showToast(`${formatLabel} saved to your downloads`);
         }
 
         // ---- Sharing a slide: capture what's on screen and frame it as a story image ----
@@ -1943,60 +1991,76 @@
           const W = 1080, H = 1920, PAD = 80;
           const theme = themeFor(idx);
           document.documentElement.classList.add('capturing'); // no animations/transitions mid-capture
-          if (transparent) document.documentElement.classList.add('capturing-overlay');
+          // Overlay card: content sits inside a dark panel 984px wide with 52px padding
+          const CARD_X = 130, CARD_PAD = 40, OVERLAY_CONTENT_W = W - CARD_X * 2 - CARD_PAD * 2;
+          if (transparent) {
+            document.documentElement.classList.add('capturing-overlay');
+            // A narrower layout, scaled up to the same width, gives bigger, bolder text on video
+            content.style.width = '440px';
+            content.style.maxWidth = '100%';
+          }
           let shot;
           try {
+            const targetW = transparent ? OVERLAY_CONTENT_W : W - PAD * 2;
             shot = await lib.toCanvas(content, {
-              pixelRatio: (W - PAD * 2) / Math.max(1, content.offsetWidth),
+              pixelRatio: targetW / Math.max(1, content.offsetWidth),
               cacheBust: false,
               fontEmbedCSS // our own embedded fonts (stops html-to-image trying to read Google's stylesheet)
             });
           } finally {
             document.documentElement.classList.remove('capturing', 'capturing-overlay');
+            if (transparent) { content.style.width = ''; content.style.maxWidth = ''; }
           }
 
           const canvas = els.posterCanvas;
           const BODY = 'Inter, system-ui, sans-serif';
 
           if (transparent) {
-            // Overlay: just the slide, a small title above and the disclaimer below, on a clear background
-            const contentW = W - PAD * 2;
-            const fitO = Math.min(1, contentW / shot.width);
+            // Overlay: a full 1080×1920 story frame, clear except for a dark see-through card in the
+            // lower part holding a small title, the slide and the disclaimer. Lines up with a story
+            // video without resizing, and leaves the top of the frame (and the climber) visible.
+            const SAFE_TOP = 250, SAFE_BOTTOM = 250;   // keep clear of Instagram's own top and bottom UI
+            const TITLE_H = 58, FOOT_H = 52;
+            const maxContentH = H - SAFE_TOP - SAFE_BOTTOM - CARD_PAD * 2 - TITLE_H - FOOT_H;
+            const fitO = Math.min(1, OVERLAY_CONTENT_W / shot.width, maxContentH / shot.height);
             const dw = shot.width * fitO, dh = shot.height * fitO;
-            const HEAD = 120, FOOT = 110;
+            const cardW = W - CARD_X * 2;
+            const cardH = CARD_PAD + TITLE_H + dh + FOOT_H + CARD_PAD;
+            const cardY = H - SAFE_BOTTOM - cardH;
+
             canvas.width = W;
-            canvas.height = Math.round(HEAD + dh + FOOT);
+            canvas.height = H;
             const ctx = canvas.getContext('2d');
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            // A dark halo behind everything keeps text readable on bright footage: a wide soft
-            // shadow drawn first, then a tight one so even small text gets a clear edge
-            const halo = document.createElement('canvas');
-            halo.width = canvas.width;
-            halo.height = canvas.height;
-            const hctx = halo.getContext('2d');
-            hctx.fillStyle = popColor(theme);
-            hctx.font = `700 28px ${BODY}`;
-            if ('letterSpacing' in hctx) hctx.letterSpacing = '3px';
-            hctx.fillText(`GRIPTONITE WRAPPED · ${m.year}${state.isDemo ? ' · DEMO DATA' : ''}`, PAD, 70);
-            if ('letterSpacing' in hctx) hctx.letterSpacing = '0px';
-            hctx.drawImage(shot, (W - dw) / 2, HEAD, dw, dh);
-            hctx.fillStyle = '#ffffff';
-            hctx.font = `500 24px ${BODY}`;
-            hctx.textAlign = 'center';
-            hctx.fillText('Unofficial fan project · not affiliated with Griptonite', W / 2, HEAD + dh + 70);
-            // Shadows only (the image itself is drawn far off-canvas, its shadow shifted back on),
-            // so the content is then drawn exactly once on top at its true opacity
-            const OFF = canvas.width + 200;
-            for (const [blur, alpha] of [[26, 0.55], [6, 0.75]]) {
-              ctx.shadowColor = `rgba(0, 0, 0, ${alpha})`;
-              ctx.shadowBlur = blur;
-              ctx.shadowOffsetX = OFF;
-              ctx.drawImage(halo, -OFF, 0);
-            }
-            ctx.shadowColor = 'transparent';
-            ctx.shadowBlur = 0;
-            ctx.shadowOffsetX = 0;
-            ctx.drawImage(halo, 0, 0);
+            ctx.clearRect(0, 0, W, H);
+
+            // The card: dark, see-through, rounded, with a soft shadow to lift it off busy footage
+            ctx.save();
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+            ctx.shadowBlur = 40;
+            ctx.shadowOffsetY = 10;
+            ctx.fillStyle = 'rgba(12, 10, 30, 0.66)';
+            ctx.beginPath();
+            ctx.roundRect(CARD_X, cardY, cardW, cardH, 36);
+            ctx.fill();
+            ctx.restore();
+
+            // Title
+            const innerX = CARD_X + CARD_PAD;
+            ctx.fillStyle = popColor(theme);
+            ctx.font = `800 24px ${BODY}`;
+            if ('letterSpacing' in ctx) ctx.letterSpacing = '3px';
+            ctx.fillText(`GRIPTONITE WRAPPED · ${m.year}${state.isDemo ? ' · DEMO DATA' : ''}`, innerX, cardY + CARD_PAD + 24);
+            if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+
+            // The slide
+            ctx.drawImage(shot, CARD_X + (cardW - dw) / 2, cardY + CARD_PAD + TITLE_H, dw, dh);
+
+            // Disclaimer
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+            ctx.font = `500 20px ${BODY}`;
+            ctx.textAlign = 'center';
+            ctx.fillText('Unofficial fan project · not affiliated with Griptonite', W / 2, cardY + cardH - CARD_PAD);
+            ctx.textAlign = 'left';
             return canvas;
           }
 
@@ -2067,6 +2131,308 @@
         }
 
         // The share button: shares whichever slide is on screen
+        // Short overlay: a compact dark card with the title and four key stats (sessions,
+        // unique sends, best grade, top hold) on a clear 1080×1920 story frame.
+        async function drawShortOverlay(m) {
+          const W = 1080, H = 1920;
+          const DISPLAY = '"Bricolage Grotesque", system-ui, sans-serif';
+          const BODY = 'Inter, system-ui, sans-serif';
+          const LIME = '#C6FF3D';
+          try {
+            await Promise.all([
+              document.fonts.load(`800 100px ${DISPLAY}`),
+              document.fonts.load(`800 24px ${BODY}`),
+              document.fonts.load(`500 20px ${BODY}`)
+            ]);
+          } catch (e) { /* system fonts will do */ }
+
+          const best = bestGrade(m);
+          const holdName = m.top5Holds[0]?.name || '—';
+
+          // The hold icon as an image, drawn in lime
+          const iconImg = await new Promise(resolve => {
+            const svg = resolveHoldIcon(m.top5Holds[0]?.name)
+              .replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" ')
+              .replace(/currentColor/g, LIME);
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = () => resolve(null);
+            img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+          });
+
+          const CARD_W = 760, PAD = 48;
+          const cardX = (W - CARD_W) / 2;
+          const colW = (CARD_W - PAD * 2) / 2;
+          const cardH = 560;
+          const cardY = H - 250 - cardH;
+
+          const canvas = els.posterCanvas;
+          canvas.width = W;
+          canvas.height = H;
+          const ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, W, H);
+
+          // Card
+          ctx.save();
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+          ctx.shadowBlur = 40;
+          ctx.shadowOffsetY = 10;
+          ctx.fillStyle = 'rgba(12, 10, 30, 0.66)';
+          ctx.beginPath();
+          ctx.roundRect(cardX, cardY, CARD_W, cardH, 36);
+          ctx.fill();
+          ctx.restore();
+
+          const x1 = cardX + PAD, x2 = cardX + PAD + colW + 24;
+          const fitText = (text, font, size, maxW) => {
+            let s = size;
+            ctx.font = font(s);
+            while (ctx.measureText(text).width > maxW && s > 20) { s -= 2; ctx.font = font(s); }
+            return s;
+          };
+          const label = (text, x, y) => {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.font = `700 22px ${BODY}`;
+            if ('letterSpacing' in ctx) ctx.letterSpacing = '3px';
+            ctx.fillText(text, x, y);
+            if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+          };
+
+          // Title
+          let y = cardY + PAD + 26;
+          ctx.fillStyle = LIME;
+          if ('letterSpacing' in ctx) ctx.letterSpacing = '4px';
+          const titleText = `GRIPTONITE WRAPPED ${m.year}${state.isDemo ? ' · DEMO DATA' : ''}`;
+          fitText(titleText, s => `800 ${s}px ${BODY}`, 28, CARD_W - PAD * 2);
+          ctx.fillText(titleText, x1, y);
+          if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+
+          // Row 1: sessions | unique sends
+          y += 132;
+          ctx.fillStyle = LIME;
+          const big = s => `800 ${s}px ${DISPLAY}`;
+          fitText(m.totalSessions.toLocaleString(), big, 112, colW - 24);
+          ctx.fillText(m.totalSessions.toLocaleString(), x1, y);
+          fitText(m.totalSends.toLocaleString(), big, 112, colW - 24);
+          ctx.fillText(m.totalSends.toLocaleString(), x2, y);
+          y += 44;
+          label(m.totalSessions === 1 ? 'SESSION' : 'SESSIONS', x1, y);
+          label(m.totalSends === 1 ? 'UNIQUE SEND' : 'UNIQUE SENDS', x2, y);
+
+          // Divider lines: across between rows, and down between columns
+          const divY = y + 36;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(x1, divY); ctx.lineTo(cardX + CARD_W - PAD, divY);
+          ctx.moveTo(x2 - 24, cardY + PAD + 56); ctx.lineTo(x2 - 24, cardY + cardH - PAD - 40);
+          ctx.stroke();
+
+          // Row 2: best grade | top hold
+          y = divY + 56;
+          label('BEST GRADE', x1, y);
+          label('TOP HOLD', x2, y);
+          y += 92;
+          ctx.fillStyle = LIME;
+          fitText(best.grade || '—', big, 84, colW - 24);
+          ctx.fillText(best.grade || '—', x1, y);
+          const ICON = 64;
+          if (iconImg) ctx.drawImage(iconImg, x2, y - ICON + 4, ICON, ICON);
+          ctx.fillStyle = LIME;
+          fitText(holdName, s => `800 ${s}px ${DISPLAY}`, 52, colW - ICON - 40);
+          ctx.fillText(holdName, x2 + ICON + 14, y - 6);
+
+          // Disclaimer
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+          ctx.font = `500 20px ${BODY}`;
+          ctx.textAlign = 'center';
+          ctx.fillText('Unofficial fan project · not affiliated with Griptonite', W / 2, cardY + cardH - PAD + 6);
+          ctx.textAlign = 'left';
+          return canvas;
+        }
+
+        // ---- Animated stats video: the short overlay's card, counting up, as a card-sized MP4 ----
+        // Built on the device with WebCodecs (no upload). Browsers can't encode see-through video,
+        // so the card is solid with square corners. Hidden where WebCodecs isn't available.
+        const canMakeVideo = () => typeof window.VideoEncoder === 'function' && typeof window.VideoFrame === 'function';
+        const VIDEO_W = 760, VIDEO_H = 560, VIDEO_FPS = 30, VIDEO_SECONDS = 20; // count-up ends ~2s in, then holds
+        // The video starts this far into the animation, so frame one already shows the title and the numbers counting
+        const VIDEO_START = 0.75;
+
+        let mp4MuxerPromise = null;
+        function loadMp4Muxer() {
+          if (!mp4MuxerPromise) {
+            mp4MuxerPromise = import('https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/+esm')
+              .catch(() => { mp4MuxerPromise = null; throw new Error('Video tool failed to load. Check your internet connection.'); });
+          }
+          return mp4MuxerPromise;
+        }
+
+        // One frame of the animation at time t (seconds), drawn onto a VIDEO_W × VIDEO_H canvas
+        function drawStatsVideoFrame(ctx, t, d) {
+          const LIME = '#C6FF3D';
+          const DISPLAY = '"Bricolage Grotesque", system-ui, sans-serif';
+          const BODY = 'Inter, system-ui, sans-serif';
+          const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+          const prog = (s, dur) => clamp((t - s) / dur);
+          const easeOut = p => 1 - Math.pow(1 - p, 3);
+          const easeOutBack = p => 1 + 2.70158 * Math.pow(p - 1, 3) + 1.70158 * Math.pow(p - 1, 2);
+          const spaced = px => { if ('letterSpacing' in ctx) ctx.letterSpacing = px; };
+          const fit = (text, font, size, maxW) => {
+            let s = size; ctx.font = font(s);
+            while (ctx.measureText(text).width > maxW && s > 20) { s -= 2; ctx.font = font(s); }
+          };
+          const big = s => `800 ${s}px ${DISPLAY}`;
+          const PAD = 48, colW = (VIDEO_W - PAD * 2) / 2;
+          const x1 = PAD, x2 = PAD + colW + 24;
+
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = '#1F1D33';
+          ctx.fillRect(0, 0, VIDEO_W, VIDEO_H);
+
+          const label = (text, x, y, a) => {
+            ctx.globalAlpha = a; ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.font = `700 22px ${BODY}`; spaced('3px'); ctx.fillText(text, x, y); spaced('0px');
+          };
+
+          // Title
+          let y = PAD + 26;
+          ctx.globalAlpha = easeOut(prog(0.3, 0.4));
+          ctx.fillStyle = LIME; spaced('4px');
+          fit(d.title, s => `800 ${s}px ${BODY}`, 28, VIDEO_W - PAD * 2);
+          ctx.fillText(d.title, x1, y); spaced('0px');
+
+          // Sessions and sends count up
+          y += 132;
+          const pn = easeOut(prog(0.6, 1.8));
+          ctx.globalAlpha = prog(0.55, 0.2);
+          ctx.fillStyle = LIME;
+          fit(Math.max(d.sessions, d.sends).toLocaleString(), big, 112, colW - 24); // sized for the final value, so it doesn't jump
+          ctx.fillText(Math.round(d.sessions * pn).toLocaleString(), x1, y);
+          ctx.fillText(Math.round(d.sends * pn).toLocaleString(), x2, y);
+          y += 44;
+          const pl = prog(0.55, 0.3);
+          label(d.sessions === 1 ? 'SESSION' : 'SESSIONS', x1, y, pl);
+          label(d.sends === 1 ? 'UNIQUE SEND' : 'UNIQUE SENDS', x2, y, pl);
+
+          // Dividers draw in
+          const divY = y + 36;
+          const pd = easeOut(prog(0.5, 0.8));
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)'; ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(x1, divY); ctx.lineTo(x1 + (VIDEO_W - PAD - x1) * pd, divY);
+          const vTop = PAD + 56, vBot = VIDEO_H - PAD - 40;
+          ctx.moveTo(x2 - 24, vTop); ctx.lineTo(x2 - 24, vTop + (vBot - vTop) * pd);
+          ctx.stroke();
+
+          // Best grade and top hold
+          y = divY + 56;
+          const pl2 = prog(1.2, 0.25);
+          label('BEST GRADE', x1, y, pl2);
+          label('TOP HOLD', x2, y, pl2);
+          y += 92;
+
+          // V-grades step up from V0; other grade systems just pop in
+          const vMatch = String(d.grade).match(/^V(\d+)(.*)$/i);
+          const gStart = 1.3, gStep = 0.08;
+          const steps = vMatch ? Math.min(parseInt(vMatch[1], 10), 12) : 0;
+          if (t >= gStart) {
+            const step = Math.min(steps, Math.floor((t - gStart) / gStep));
+            const landed = gStart + steps * gStep;
+            const text = vMatch && step < steps ? `V${step}` : d.grade;
+            const scale = t >= landed ? 1.25 - 0.25 * easeOutBack(prog(landed, 0.35)) : 1;
+            ctx.save();
+            ctx.globalAlpha = 1;
+            ctx.translate(x1, y); ctx.scale(scale, scale);
+            ctx.fillStyle = LIME;
+            fit(d.grade, big, 84, colW - 24);
+            ctx.fillText(text, 0, 0);
+            ctx.restore();
+          }
+
+          const hStart = 1.85;
+          if (t >= hStart) {
+            const ph = prog(hStart, 0.45);
+            const s = 0.6 + 0.4 * easeOutBack(ph);
+            const ICON = 64;
+            ctx.save();
+            ctx.globalAlpha = clamp(ph * 2);
+            ctx.translate(x2, y - 30); ctx.scale(s, s); ctx.translate(-x2, -(y - 30));
+            if (d.icon) ctx.drawImage(d.icon, x2, y - ICON + 4, ICON, ICON);
+            ctx.fillStyle = LIME;
+            fit(d.hold, big, 52, colW - ICON - 40);
+            ctx.fillText(d.hold, x2 + ICON + 14, y - 6);
+            ctx.restore();
+          }
+
+          // Disclaimer
+          ctx.globalAlpha = prog(2.3, 0.4);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+          ctx.font = `500 20px ${BODY}`; ctx.textAlign = 'center';
+          ctx.fillText('Unofficial fan project · not affiliated with Griptonite', VIDEO_W / 2, VIDEO_H - PAD + 6);
+          ctx.textAlign = 'left';
+          ctx.globalAlpha = 1;
+        }
+
+        async function makeStatsVideo(m, onProgress = () => {}) {
+          const { Muxer, ArrayBufferTarget } = await loadMp4Muxer();
+          try {
+            await Promise.all([
+              document.fonts.load('800 100px "Bricolage Grotesque"'),
+              document.fonts.load('800 28px Inter'), document.fonts.load('700 22px Inter'), document.fonts.load('500 20px Inter')
+            ]);
+          } catch (e) { /* system fonts will do */ }
+
+          const icon = await new Promise(resolve => {
+            const svg = resolveHoldIcon(m.top5Holds[0]?.name)
+              .replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" ')
+              .replace(/currentColor/g, '#C6FF3D');
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = () => resolve(null);
+            img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+          });
+          const data = {
+            title: `GRIPTONITE WRAPPED ${m.year}${state.isDemo ? ' · DEMO DATA' : ''}`,
+            sessions: m.totalSessions, sends: m.totalSends,
+            grade: bestGrade(m).grade, hold: m.top5Holds[0]?.name || '—', icon
+          };
+
+          // First H.264 profile this device can encode at this size
+          let config = null;
+          for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42001f']) {
+            const c = { codec, width: VIDEO_W, height: VIDEO_H, bitrate: 6_000_000, framerate: VIDEO_FPS };
+            try { if ((await VideoEncoder.isConfigSupported(c)).supported) { config = c; break; } } catch (e) { /* try the next */ }
+          }
+          if (!config) throw new Error("This browser can't make videos. Try the short overlay image instead.");
+
+          const muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width: VIDEO_W, height: VIDEO_H, frameRate: VIDEO_FPS }, fastStart: 'in-memory' });
+          let encodeError = null;
+          const encoder = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: e => { encodeError = e; } });
+          encoder.configure(config);
+
+          const canvas = document.createElement('canvas');
+          canvas.width = VIDEO_W; canvas.height = VIDEO_H;
+          const ctx = canvas.getContext('2d');
+          const total = Math.round(VIDEO_SECONDS * VIDEO_FPS);
+          for (let i = 0; i <= total; i++) {
+            if (encodeError) break;
+            drawStatsVideoFrame(ctx, VIDEO_START + i / VIDEO_FPS, data);
+            const frame = new VideoFrame(canvas, { timestamp: Math.round((i * 1e6) / VIDEO_FPS), duration: Math.round(1e6 / VIDEO_FPS) });
+            encoder.encode(frame, { keyFrame: i % (VIDEO_FPS * 2) === 0 });
+            frame.close();
+            if (i % 15 === 0) onProgress(i / total);
+            // let the encoder catch up (and the page stay responsive)
+            while (encoder.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 5));
+          }
+          await encoder.flush();
+          encoder.close();
+          if (encodeError) throw encodeError;
+          muxer.finalize();
+          return new Blob([muxer.target.buffer], { type: 'video/mp4' });
+        }
+
         // Anonymous usage counts (GoatCounter, cookie-free). Only the event name is sent,
         // never any climbing data. Does nothing if the counter is blocked or not loaded.
         function trackEvent(name) {
@@ -2077,10 +2443,14 @@
           } catch (_) { /* analytics must never break the app */ }
         }
 
-        async function shareCurrentSlide(transparent = false) {
+        // mode: 'story' (framed slide), 'overlay' (slide on a dark card) or 'short' (four key stats)
+        async function shareCurrentSlide(mode = 'story') {
           const m = state.metrics;
           if (!m || posterBusy) return;
-          trackEvent(transparent ? 'share-video-overlay' : 'share-story-image');
+          const short = mode === 'short';
+          const video = mode === 'video';
+          const transparent = mode === 'overlay' || mode === true;
+          trackEvent(video ? 'share-stats-video' : short ? 'share-short-overlay' : transparent ? 'share-video-overlay' : 'share-story-image');
           const idx = state.currentSlide;
           // Stop auto-advance so the slide can't change mid-capture
           if (state.autoPlay) { state.autoPlay = false; updateAutoIcon(); resetAutoTimer(); }
@@ -2090,6 +2460,17 @@
           posterBusy = true;
           showToast('Creating image…');
           try {
+            if (video) {
+              showToast('Creating video…');
+              const blob = await makeStatsVideo(m, p => showToast(`Creating video… ${Math.round(p * 100)}%`));
+              await saveBlob(blob, `griptonite-wrapped-${m.year}-stats.mp4`, `Griptonite Wrapped ${m.year}`, 'Video', 'Video');
+              return;
+            }
+            if (short) {
+              const canvas = await drawShortOverlay(m);
+              await saveCanvasImage(canvas, `griptonite-wrapped-${m.year}-short-overlay.png`, `Griptonite Wrapped ${m.year}`);
+              return;
+            }
             const canvas = await drawSlideImage(idx, { transparent });
             const slug = SLIDE_SLUGS[idx] || `slide-${idx + 1}`;
             await saveCanvasImage(canvas, `griptonite-wrapped-${m.year}-${String(idx + 1).padStart(2, '0')}-${slug}${transparent ? '-overlay' : ''}.png`, `Griptonite Wrapped ${m.year}`);
@@ -2430,9 +2811,10 @@
                 ${top ? `
                 <div class="flex items-center gap-5 mb-6">
                   <div class="w-20 h-20 sm:w-24 sm:h-24 shrink-0" data-own-color style="--own: ${holdColor(top.name)}">${resolveHoldIcon(top.name)}</div>
-                  <div>
-                    <div class="font-display text-5xl sm:text-6xl font-extrabold text-white leading-none">${escapeHtml(top.name)}</div>
-                    <div class="text-base text-slate-400 font-semibold mt-1.5">on ${top.count} ${top.count === 1 ? 'climb' : 'climbs'} you tried</div>
+                  <div class="min-w-0">
+                    <!-- Shrinks for long names ("Compression", "Underclings") so they fit a phone screen -->
+                    <div class="font-display font-extrabold text-white leading-none break-words" style="font-size: ${top.name.length > 8 ? 'clamp(2rem, 9.5vw, 3.75rem)' : 'clamp(3rem, 13vw, 3.75rem)'}">${escapeHtml(top.name)}</div>
+                    <div class="text-base text-slate-400 font-semibold mt-1.5">on ${top.count.toLocaleString()} ${top.count === 1 ? 'climb' : 'climbs'} you tried</div>
                   </div>
                 </div>` : ''}
 
@@ -2529,7 +2911,7 @@
             html = `
               <div class="anim-pop">
                 <div>
-                  <div class="flex items-center justify-between mb-3">
+                  <div class="flex items-center justify-between mb-3" data-overlay-hide>
                     <span class="text-[11px] font-extrabold uppercase tracking-widest text-[#FACC15]">
                       Griptonite Wrapped
                     </span>
@@ -2549,13 +2931,13 @@
                   <!-- Hero: sessions | unique sends, split by a line instead of sitting in a box -->
                   <div class="grid grid-cols-2 border-y border-white/15 py-4">
                     <div class="pr-4">
-                      <div class="font-display text-6xl sm:text-7xl font-extrabold text-[#2DD4BF] leading-none tabular-nums">${m.totalSessions}</div>
+                      <div class="font-display text-6xl sm:text-7xl font-extrabold text-[#2DD4BF] leading-none tabular-nums">${m.totalSessions.toLocaleString()}</div>
                       <div class="text-xs sm:text-sm uppercase tracking-widest text-slate-200 font-bold mt-2">${m.totalSessions === 1 ? 'Session' : 'Sessions'}</div>
                     </div>
                     <div class="pl-4 border-l border-white/15">
-                      <div class="font-display text-6xl sm:text-7xl font-extrabold text-[#38BDF8] leading-none tabular-nums">${m.totalSends}</div>
+                      <div class="font-display text-6xl sm:text-7xl font-extrabold text-[#38BDF8] leading-none tabular-nums">${m.totalSends.toLocaleString()}</div>
                       <div class="text-xs sm:text-sm uppercase tracking-widest text-slate-200 font-bold mt-2">${m.totalSends === 1 ? 'Unique send' : 'Unique sends'}</div>
-                      <div class="text-[11px] sm:text-xs text-slate-400 mt-0.5">from ${m.totalAttempts} ${m.totalAttempts === 1 ? 'attempt' : 'attempts'}</div>
+                      <div class="text-[11px] sm:text-xs text-slate-400 mt-0.5">from ${m.totalAttempts.toLocaleString()} ${m.totalAttempts === 1 ? 'attempt' : 'attempts'}</div>
                     </div>
                   </div>
 
@@ -2633,13 +3015,8 @@
           if (yearLabel) yearLabel.textContent = `GRIPTONITE WRAPPED ${state.metrics.year}`;
           document.title = 'Griptonite Climbing Wrapped';
 
-          // Populate year dropdown if multiple years exist
-          if (state.metrics.availableYears.length > 1) {
-            els.yearSelectorWrap.classList.remove('hidden');
-            els.yearSelect.innerHTML = state.metrics.availableYears
-              .map(y => `<option value="${y}" ${y === state.metrics.year ? 'selected' : ''}>${y}</option>`)
-              .join('');
-          }
+          // 2026 only, so there's no year to choose
+          els.yearSelectorWrap.classList.add('hidden');
 
           els.landingScreen.classList.add('hidden');
           els.storyScreen.classList.remove('hidden');
@@ -2778,7 +3155,12 @@
 
             // Routes or projects alone aren't a climbing year: need attempts or sessions
             if (combined.sessions.length === 0 && combined.attempts.length === 0) {
-              throw new Error('No climbing sessions or attempts were found in the uploaded file(s). Upload the full Griptonite export .zip (it includes attempts.json and sessions.json).');
+              throw new Error('No climbing sessions or attempts were found in that file. Upload the JSON export from your Griptonite logbook (tap "How do I get my export?" for the steps).');
+            }
+
+            // Only 2026 counts: say so plainly if the export has no climbs from 2026
+            if (countWrappedYearItems(combined) === 0) {
+              throw new Error(`No climbs from ${WRAPPED_YEAR} were found in that file. Griptonite Wrapped ${WRAPPED_YEAR} only uses climbs logged in ${WRAPPED_YEAR}.`);
             }
 
             showStatus(`Loaded ${combined.sessions.length} sessions & ${combined.attempts.length} attempts!`);
@@ -2871,6 +3253,7 @@
         // The share button opens a small menu: the framed story image, or a transparent overlay
         const shareMenu = document.getElementById('share-menu');
         const isShareMenuOpen = () => !shareMenu.classList.contains('hidden');
+        if (canMakeVideo()) shareMenu.querySelector('[data-share="video"]')?.classList.remove('hidden');
         function closeShareMenu() {
           shareMenu.classList.add('hidden');
           els.shareStoryBtn.setAttribute('aria-expanded', 'false');
@@ -2886,7 +3269,7 @@
           const item = e.target.closest('[data-share]');
           if (!item) return;
           closeShareMenu();
-          shareCurrentSlide(item.dataset.share === 'overlay');
+          shareCurrentSlide(item.dataset.share);
         });
 
         document.addEventListener('keydown', (e) => {
