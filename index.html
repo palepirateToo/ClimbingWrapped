@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Griptonite Wrapped 2026</title>
+  <title>Griptonite Wrapped 2026 (bold)</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- JSZip for client-side Griptonite .zip parsing -->
@@ -204,6 +204,79 @@
     .capturing-overlay #slide-viewport [class*="text-[#94A3B8]"],
     .capturing-overlay #slide-viewport [class*="text-[#CBD5E1]"] { color: #ffffff !important; }
 
+    /* =====================================================================
+       BOLD COLOUR THEME: every slide gets its own solid colour, set by
+       applyTheme() as CSS variables. Text uses --ink (cream on dark colours,
+       near-black on light ones) and one --accent per slide.
+       ===================================================================== */
+    :root {
+      --bg: #1E1B4B; --ink: #FFF5E8; --muted: rgba(255, 245, 232, 0.78); --accent: #C6FF3D;
+      --line: rgba(22, 18, 15, 0.2); --track: rgba(255, 255, 255, 0.35); --card: rgba(0, 0, 0, 0.14);
+    }
+    html, body { background-color: var(--bg) !important; background-image: var(--bg-image, none); background-attachment: fixed; color: var(--ink) !important; transition: background-color 0.45s ease; }
+    .grain-overlay { display: none; }
+
+    /* Display type: heavier and tighter, like a poster */
+    .font-display { letter-spacing: -0.02em; }
+    #slide-viewport h2.font-display { font-size: clamp(2.1rem, 8.6vw, 3.3rem) !important; line-height: 1.02; font-weight: 800; }
+    #slide-viewport p.uppercase, #slide-viewport .uppercase.tracking-widest { letter-spacing: 0.22em !important; font-weight: 800 !important; }
+
+    /* Text colours inside the slide */
+    #slide-viewport .text-white, #slide-viewport [class*="text-white/"],
+    #slide-viewport .text-slate-200 { color: var(--ink) !important; }
+    #slide-viewport [class*="text-slate-"]:not(.text-slate-200), #slide-viewport [class*="text-gray-"],
+    #slide-viewport [class*="text-zinc-"], #slide-viewport .text-red-200 { color: var(--muted) !important; }
+    #slide-viewport [class*="text-[#"]:not(.text-\[\#121212\]),
+    #slide-viewport [style*="color"] { color: var(--accent) !important; }
+    #slide-viewport .text-\[\#121212\] { color: var(--bg) !important; }
+
+    /* Fills, bars, chips and dividers */
+    #slide-viewport [data-grade-bar], #slide-viewport [data-rank-bar] { background: var(--accent) !important; }
+    #slide-viewport [class*="bg-white/"], #slide-viewport [class*="bg-[#"][class*="/"],
+    #slide-viewport [class*="bg-red-"] { background-color: var(--card) !important; }
+    #slide-viewport :is([data-grade-bar], [data-rank-bar])::before { content: none; }
+    #slide-viewport div:has(> [data-grade-bar]), #slide-viewport div:has(> [data-rank-bar]) { background-color: var(--track) !important; }
+    #slide-viewport .bg-\[\#FACC15\], #slide-viewport .bg-\[\#38BDF8\], #slide-viewport .bg-\[\#F43F5E\],
+    #slide-viewport .bg-\[\#FF8A50\], #slide-viewport .bg-\[\#FF5E1A\] { background-color: var(--accent) !important; }
+    #slide-viewport [class*="border-white"], #slide-viewport [class*="border-[#"], #slide-viewport [class*="border-red"],
+    #slide-viewport .border-b, #slide-viewport .border-y, #slide-viewport .border-l { border-color: var(--line) !important; }
+    #slide-viewport [style*="border-color"] { border-color: var(--ink) !important; }
+    #slide-viewport .shadow-xl, #slide-viewport [class*="shadow-"] { box-shadow: none !important; }
+
+    /* Elements marked data-own-color keep their own colour (e.g. one colour per hold type) */
+    #slide-viewport [data-own-color][data-own-color] { color: var(--own) !important; }
+    #slide-viewport [data-rank-bar][data-own-color][data-own-color],
+    #slide-viewport [data-grade-bar][data-own-color][data-own-color] { background: var(--own) !important; }
+    /* Style chips: outlined and lightly tinted in their own colour */
+    #slide-viewport [data-own-chip][data-own-chip] { border-color: var(--own) !important; background: color-mix(in srgb, var(--own) 10%, transparent); }
+    .capturing-overlay #slide-viewport [data-own-chip] { background: rgba(0, 0, 0, 0.35); }
+    .capturing-overlay #slide-viewport [data-own-chip] [data-own-color][data-own-color] { color: #ffffff !important; filter: none; }
+    /* Overlay export: lift own colours so they still read on video */
+    .capturing-overlay #slide-viewport [data-own-color] { filter: brightness(1.6) saturate(1.1); }
+
+    /* Header and footer controls follow the slide colours too */
+    #story-screen header .text-white, #story-screen header [class*="text-white/"],
+    #story-screen header [class*="text-[#"] { color: var(--ink) !important; }
+    #story-screen header [class*="bg-white/"] { background-color: var(--card) !important; }
+    #story-year-label { opacity: 0.75; }
+    #demo-badge { background: transparent !important; color: var(--ink) !important; border-color: var(--ink) !important; }
+    #progress-container > div { background-color: var(--line) !important; }
+    .story-bar-fill { background: var(--ink) !important; }
+    #next-btn { background: var(--ink) !important; color: var(--bg) !important; }
+    #prev-btn, #share-story-btn { background: transparent !important; color: var(--ink) !important; border: 2px solid var(--ink) !important; }
+    #share-story-btn svg { color: var(--ink) !important; }
+
+    /* Start screen: GRIPTONITE in ink, WRAPPED as cream letters with an ink outline */
+    #landing-screen [class*="text-slate-"], #landing-screen [class*="text-[#"] { color: var(--ink) !important; }
+    #landing-screen .landing-wrapped { color: var(--accent); }
+    #landing-screen #upload-label { background: var(--accent) !important; color: var(--bg) !important; }
+    #landing-screen #demo-btn { color: var(--ink) !important; border-color: var(--ink) !important; }
+    #landing-screen select { color: var(--ink) !important; }
+
+    /* Transparent overlay export: swap to colours that read over video */
+    /* (!important so these beat the per-slide colours applyTheme sets inline) */
+    .capturing-overlay { --ink: #ffffff !important; --muted: #ffffff !important; --accent: var(--pop) !important; --line: rgba(255, 255, 255, 0.35) !important; --track: rgba(255, 255, 255, 0.3) !important; --card: rgba(0, 0, 0, 0.35) !important; }
+
     /* Custom Scrollbar for dense content on small viewports */
     ::-webkit-scrollbar {
       width: 4px;
@@ -235,8 +308,8 @@
 
       <p class="text-xs sm:text-sm font-bold uppercase tracking-[0.2em] text-[#FF8A50] mb-3">Your year on the wall</p>
 
-      <h1 class="font-display text-6xl sm:text-7xl font-extrabold tracking-tight leading-[0.92] mb-5">
-        Griptonite<br />Wrapped
+      <h1 class="font-display text-6xl sm:text-7xl font-extrabold tracking-tight leading-[0.92] mb-5 uppercase">
+        Griptonite<br /><span class="landing-wrapped">Wrapped</span>
       </h1>
 
       <p class="text-slate-300 text-base sm:text-lg max-w-md mb-8 leading-relaxed">
@@ -770,25 +843,119 @@
         // Hold colour per slide, following each slide's accent
         const HOLD_TINTS = ['#38BDF8', '#2DD4BF', '#FF5E1A', '#A855F7', '#FACC15', '#F43F5E', '#FF5E1A', '#38BDF8', '#2DD4BF', '#A855F7'];
 
-        // 3–4 holds for a scene; the same scene key always gives the same holds
+        // 6–8 holds scattered across the whole page (not just the edges), kept apart so they
+        // don't pile up; the same scene key always gives the same holds
         function planHolds(sceneKey, count = null) {
           const rand = seededRandom(`holds:${sceneKey}`);
-          const slots = HOLD_SLOTS.map(s => ({ ...s, k: rand() })).sort((a, b) => a.k - b.k);
-          const n = count ?? (rand() < 0.5 ? 3 : 4);
-          return slots.slice(0, n).map(s => ({
-            x: s.x + (rand() - 0.5) * 8,
-            y: s.y + (rand() - 0.5) * 8,
-            scale: 0.55 + rand() * 0.6,
-            rot: Math.round((rand() - 0.5) * 60),
-            shape: makeHoldShape(rand)
-          }));
+          const n = count ?? (6 + Math.floor(rand() * 3));
+          const holds = [];
+          for (let tries = 0; holds.length < n && tries < 400; tries++) {
+            const x = 2 + rand() * 96, y = 4 + rand() * 92;
+            const minGap = tries < 250 ? 24 : 16; // relax a little if the page is crowded
+            if (holds.some(h => Math.hypot(h.x - x, (h.y - y) * 0.75) < minGap)) continue;
+            holds.push({
+              x, y,
+              scale: 0.3 + rand() * 0.55,
+              rot: Math.round((rand() - 0.5) * 60),
+              shape: makeHoldShape(rand)
+            });
+          }
+          return holds;
         }
 
+        // Bold colour theme: one solid colour per slide. ink = text, accent = the one highlight
+        // colour, hold = the lighter shade the background holds are drawn in.
+        const CREAM = '#FFF5E8', DARK = '#16120F';
+        const LANDING_THEME = { bg: '#3A3480', bgBottom: '#14122F', ink: CREAM, accent: '#C6FF3D', hold: '#433D8C' };
+        const SLIDE_THEMES = [
+          { bg: '#FFF1E6', bgBottom: '#FFC9AD', ink: DARK, accent: '#E8401F', hold: '#FFD9C2' },  // first climb: peach fade + coral
+          { bg: '#F1FBF6', bgBottom: '#BFEBD6', ink: '#0B3D2E', accent: '#0F7B66', hold: '#C8EFDC' }, // totals: pale mint + green
+          { bg: '#17947A', bgBottom: '#0A5C4C', ink: CREAM, accent: '#FFD23F', hold: '#159273' }, // then vs now: teal + sunshine yellow
+          { bg: '#FFF9E6', bgBottom: '#FFE08A', ink: DARK, accent: '#D92B12', hold: '#FFE69A' },  // top grades: pale butter + red
+          { bg: '#FAF6FF', bgBottom: '#DCC8FF', ink: '#1B1240', accent: '#D6246E', hold: '#E4D6FF', card: 'rgba(27, 18, 64, 0.12)' }, // rhythm: pale lilac + pink
+          { bg: '#FFF4F2', bgBottom: '#FFC4BC', ink: DARK, accent: '#D61F1F', hold: '#FFD0CA' },  // nemesis: pale blush + red
+          { bg: '#FFFCF7', bgBottom: '#F8E2C4', ink: DARK, accent: '#1E1B4B', hold: '#F6E4CC' },  // top holds: pale cream, each hold its own colour
+          { bg: '#F0F6FF', bgBottom: '#BBD3FF', ink: '#0C1E4A', accent: '#1F5FD6', hold: '#C6DAFF' }, // top styles: pale sky + blue
+          { bg: '#FAF5EE', bgBottom: '#E6D2B8', ink: DARK, accent: '#E06A1F', hold: '#E8D8C3' },  // gyms: pale sand + orange
+          { bg: '#2E2A6E', bgBottom: '#120F33', ink: CREAM, accent: '#C6FF3D', hold: '#3A3580' }  // summary: navy + lime
+        ];
+        const themeFor = idx => SLIDE_THEMES[idx % SLIDE_THEMES.length];
+        // Top-styles slide: every wall angle and skill keeps its own colour
+        function styleColor(name) {
+          const s = String(name || '').toLowerCase().replace(/_/g, ' ');
+          const has = (...w) => w.some(x => s.includes(x));
+          if (has('overhang', 'steep', 'prow')) return '#D6246E';
+          if (has('roof', 'cave')) return '#C2410C';
+          if (has('barrel', 'bulge')) return '#7A5C99';
+          if (has('slab', 'balance')) return '#0F7B66';
+          if (has('arete', 'arête')) return '#6B3BFF';
+          if (has('groove', 'dihedral', 'corner')) return '#3E8E2F';
+          if (has('chimney', 'offwidth')) return '#8A4B2A';
+          if (has('traverse')) return '#B45309';
+          if (has('topout', 'top out')) return '#BE185D';
+          if (has('step', 'ledge')) return '#0E7490';
+          if (has('vert')) return '#2A2370';
+          if (has('wild', 'feature', 'funky')) return '#E11D48';
+          if (has('compress')) return '#7C3AED';
+          if (has('short')) return '#A16207';
+          if (has('reach', 'span')) return '#9333EA';
+          if (has('dyno', 'dynamic', 'jump', 'coord')) return '#EA580C';
+          if (has('finger', 'crimp')) return '#0F766E';
+          if (has('sustain')) return '#4D7C0F';
+          if (has('endur', 'pump')) return '#0369A1';
+          if (has('power', 'campus')) return '#DC2626';
+          if (has('tech', 'foot', 'heel', 'toe')) return '#1F5FD6';
+          if (has('mantle')) return '#92400E';
+          return '#1F5FD6';
+        }
+        // Top-holds slide: every hold type keeps its own colour (picked to read on the pale background)
+        function holdColor(name) {
+          const t = String(name || '').toLowerCase();
+          if (t.includes('compress')) return '#4B5563';
+          if (t.includes('crimp')) return '#2A2370';
+          if (t.includes('slop')) return '#0F7B66';
+          if (t.includes('pinch')) return '#6B3BFF';
+          if (t.includes('pocket')) return '#D6246E';
+          if (t.includes('side')) return '#1F5FD6';
+          if (t.includes('under')) return '#C97A00';
+          if (t.includes('vol')) return '#3E8E2F';
+          if (t.includes('crack')) return '#8A4B2A';
+          if (t.includes('feature')) return '#7A5C99';
+          if (t.includes('dual')) return '#0E7490';
+          return '#F04A2A'; // jugs and anything else
+        }
+        const withAlpha = (hex, a) => {
+          const n = parseInt(hex.replace('#', ''), 16);
+          return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+        };
+        const luma = hex => {
+          const n = parseInt(hex.replace('#', ''), 16);
+          return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+        };
+        const isLight = hex => luma(hex) > 150;
+        // For the transparent overlay, a near-black accent would vanish on video: use the slide colour instead
+        const popColor = t => (luma(t.accent) > 70 ? t.accent : t.bg);
+        function applyTheme(t) {
+          const r = document.documentElement.style;
+          r.setProperty('--bg', t.bg);
+          r.setProperty('--bg-image', t.bgBottom ? `linear-gradient(180deg, ${t.bg} 0%, ${t.bgBottom} 100%)` : 'none');
+          r.setProperty('--ink', t.ink);
+          r.setProperty('--muted', withAlpha(t.ink, 0.78));
+          r.setProperty('--accent', t.accent);
+          r.setProperty('--line', withAlpha(t.ink, 0.22));
+          r.setProperty('--track', isLight(t.bg) ? 'rgba(255, 255, 255, 0.4)' : 'rgba(0, 0, 0, 0.24)');
+          r.setProperty('--card', t.card || (isLight(t.bg) ? 'rgba(255, 255, 255, 0.28)' : 'rgba(0, 0, 0, 0.2)'));
+          r.setProperty('--pop', popColor(t));
+          const meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', t.bg);
+        }
+
+        // Background holds: a solid lighter shade of the slide colour, with a darker bolt hole
         function holdSvg(shape, tint) {
           const b = shape.bolt;
           return `<svg viewBox="0 0 200 200" fill="none">` +
-            `<path d="${shape.d}" fill="${tint}" fill-opacity="0.17"/>` +
-            `<ellipse cx="${b.x.toFixed(1)}" cy="${b.y.toFixed(1)}" rx="${b.rx.toFixed(1)}" ry="${b.ry.toFixed(1)}" fill="#000" fill-opacity="0.4"/>` +
+            `<path d="${shape.d}" fill="${tint}"/>` +
+            `<ellipse cx="${b.x.toFixed(1)}" cy="${b.y.toFixed(1)}" rx="${b.rx.toFixed(1)}" ry="${b.ry.toFixed(1)}" fill="#000" fill-opacity="0.22"/>` +
             `</svg>`;
         }
 
@@ -1774,7 +1941,7 @@
           }
 
           const W = 1080, H = 1920, PAD = 80;
-          const tint = HOLD_TINTS[idx % HOLD_TINTS.length];
+          const theme = themeFor(idx);
           document.documentElement.classList.add('capturing'); // no animations/transitions mid-capture
           if (transparent) document.documentElement.classList.add('capturing-overlay');
           let shot;
@@ -1807,7 +1974,7 @@
             halo.width = canvas.width;
             halo.height = canvas.height;
             const hctx = halo.getContext('2d');
-            hctx.fillStyle = '#FACC15';
+            hctx.fillStyle = popColor(theme);
             hctx.font = `700 28px ${BODY}`;
             if ('letterSpacing' in hctx) hctx.letterSpacing = '3px';
             hctx.fillText(`GRIPTONITE WRAPPED · ${m.year}${state.isDemo ? ' · DEMO DATA' : ''}`, PAD, 70);
@@ -1837,18 +2004,16 @@
           canvas.height = H;
           const ctx = canvas.getContext('2d');
 
-          // Background: dark, with this slide's colour glowing in from top and bottom
-          ctx.fillStyle = '#121212';
+          // Background: the slide's colour (a top-to-bottom fade where the slide has one)
+          if (theme.bgBottom) {
+            const fade = ctx.createLinearGradient(0, 0, 0, H);
+            fade.addColorStop(0, theme.bg);
+            fade.addColorStop(1, theme.bgBottom);
+            ctx.fillStyle = fade;
+          } else {
+            ctx.fillStyle = theme.bg;
+          }
           ctx.fillRect(0, 0, W, H);
-          const glow = (x, y, r, color) => {
-            const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-            g.addColorStop(0, color);
-            g.addColorStop(1, 'rgba(18,18,18,0)');
-            ctx.fillStyle = g;
-            ctx.fillRect(0, 0, W, H);
-          };
-          glow(160, 80, 760, hexToRgba(tint, 0.30));
-          glow(940, 1860, 760, hexToRgba(tint, 0.24));
 
           // The same holds as on screen for this slide
           planHolds(`slide-${idx}`).forEach(h => {
@@ -1858,9 +2023,9 @@
             ctx.rotate((h.rot * Math.PI) / 180);
             ctx.scale(size / 200, size / 200);
             ctx.translate(-100, -100);
-            ctx.fillStyle = hexToRgba(tint, 0.2);
+            ctx.fillStyle = theme.hold;
             ctx.fill(new Path2D(h.shape.d));
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
             ctx.beginPath();
             ctx.ellipse(h.shape.bolt.x, h.shape.bolt.y, h.shape.bolt.rx, h.shape.bolt.ry, 0, 0, Math.PI * 2);
             ctx.fill();
@@ -1868,7 +2033,7 @@
           });
 
           // Header
-          ctx.fillStyle = '#FACC15';
+          ctx.fillStyle = withAlpha(theme.ink, 0.75);
           ctx.font = `700 28px ${BODY}`;
           if ('letterSpacing' in ctx) ctx.letterSpacing = '3px';
           ctx.fillText(`GRIPTONITE WRAPPED · ${m.year}`, PAD, 150);
@@ -1878,12 +2043,10 @@
             const dx = W - PAD - demoW;
             ctx.beginPath();
             ctx.roundRect(dx, 112, demoW, 50, 25);
-            ctx.fillStyle = 'rgba(244, 63, 94, 0.22)';
-            ctx.fill();
-            ctx.strokeStyle = 'rgba(244, 63, 94, 0.7)';
+            ctx.strokeStyle = theme.ink;
             ctx.lineWidth = 2;
             ctx.stroke();
-            ctx.fillStyle = '#FDA4AF';
+            ctx.fillStyle = theme.ink;
             ctx.fillText('DEMO DATA', dx + 20, 145);
           }
           if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
@@ -1895,7 +2058,7 @@
           ctx.drawImage(shot, (W - dw) / 2, top + (bottom - top - dh) / 2, dw, dh);
 
           // Footer disclaimer
-          ctx.fillStyle = '#64748B';
+          ctx.fillStyle = withAlpha(theme.ink, 0.65);
           ctx.font = `500 24px ${BODY}`;
           ctx.textAlign = 'center';
           ctx.fillText('Unofficial fan project · not affiliated with Griptonite', W / 2, H - 70);
@@ -1937,7 +2100,8 @@
           const pair = SLIDE_AURORAS[idx % SLIDE_AURORAS.length];
           els.auroraTop.style.background = pair[0];
           els.auroraBottom.style.background = pair[1];
-          renderHolds(`slide-${idx}`, HOLD_TINTS[idx % HOLD_TINTS.length]);
+          applyTheme(themeFor(idx));
+          renderHolds(`slide-${idx}`, themeFor(idx).hold);
           state.slideRenderedAt = performance.now(); // sharing waits for this slide's animations to finish
 
           let html = '';
@@ -2092,13 +2256,16 @@
           else if (idx === 3) {
             const maxSent = Math.max(1, ...m.top5Grades.map(g => g.count));
             const rowsHtml = m.top5Grades.map((row, i) => {
-              const color = HOLD_COLORS[i % HOLD_COLORS.length];
+              // Hardest grade (top row) in full-strength red, fading lighter for each easier grade
+              const steps = Math.max(1, m.top5Grades.length - 1);
+              const strength = Math.round(100 - (i / steps) * 60);
+              const shade = `color-mix(in srgb, ${themeFor(3).accent} ${strength}%, transparent)`;
               const pct = Math.max(8, Math.round((row.count / maxSent) * 100));
               return `
                 <div class="flex items-center gap-3 py-2 anim-slide-up" style="animation-delay: ${i * 0.09}s">
-                  <span class="w-16 shrink-0 font-display text-2xl sm:text-3xl font-extrabold" style="color: ${color.hex}">${escapeHtml(row.grade)}</span>
+                  <span class="w-16 shrink-0 font-display text-2xl sm:text-3xl font-extrabold" data-own-color style="--own: color-mix(in srgb, ${themeFor(3).accent} ${Math.round(100 - (i / steps) * 35)}%, transparent)">${escapeHtml(row.grade)}</span>
                   <div class="flex-1 h-9 rounded-xl bg-white/[0.06] overflow-hidden">
-                    <div data-grade-bar="${pct}" class="h-full rounded-xl transition-all duration-1000 ease-out" style="width: 0%; background: ${color.hex};"></div>
+                    <div data-grade-bar="${pct}" data-own-color class="h-full rounded-xl transition-all duration-1000 ease-out" style="width: 0%; --own: ${shade};"></div>
                   </div>
                   <div class="w-20 shrink-0 text-right">
                     <div class="font-display text-xl sm:text-2xl font-extrabold text-white leading-none"><span data-grade-count="${row.count}">0</span></div>
@@ -2227,15 +2394,15 @@
             const rest = m.top5Holds.slice(1);
             const topCount = Math.max(1, top ? top.count : 1);
             const restHtml = rest.map((h, i) => {
-              const color = HOLD_COLORS[(i + 1) % HOLD_COLORS.length];
+              const hc = holdColor(h.name);
               const pct = Math.max(8, Math.round((h.count / topCount) * 100));
               return `
                 <div class="grid grid-cols-[6.5rem_1fr_3rem] items-center gap-3 py-2 anim-slide-up" style="animation-delay: ${0.15 + i * 0.08}s">
                   <span class="font-display text-lg font-bold text-white truncate">${escapeHtml(h.name)}</span>
                   <div class="h-3 rounded-full bg-white/[0.08] overflow-hidden">
-                    <div data-rank-bar="${pct}" class="h-full rounded-full transition-all duration-700" style="width: 0%; background: ${color.hex};"></div>
+                    <div data-rank-bar="${pct}" data-own-color class="h-full rounded-full transition-all duration-700" style="width: 0%; --own: ${hc};"></div>
                   </div>
-                  <span class="font-display text-lg font-extrabold text-right" style="color: ${color.hex}">${h.count}</span>
+                  <span class="font-display text-lg font-extrabold text-right" data-own-color style="--own: ${hc}">${h.count}</span>
                 </div>
               `;
             }).join('');
@@ -2251,7 +2418,7 @@
 
                 ${top ? `
                 <div class="flex items-center gap-5 mb-6">
-                  <div class="w-20 h-20 sm:w-24 sm:h-24 text-[#FF5E1A] shrink-0">${resolveHoldIcon(top.name)}</div>
+                  <div class="w-20 h-20 sm:w-24 sm:h-24 shrink-0" data-own-color style="--own: ${holdColor(top.name)}">${resolveHoldIcon(top.name)}</div>
                   <div>
                     <div class="font-display text-5xl sm:text-6xl font-extrabold text-white leading-none">${escapeHtml(top.name)}</div>
                     <div class="text-base text-slate-400 font-semibold mt-1.5">on ${top.count} ${top.count === 1 ? 'climb' : 'climbs'} you tried</div>
@@ -2274,12 +2441,12 @@
             ];
             const iconSizes = ['w-8 h-8', 'w-7 h-7', 'w-6 h-6', 'w-5 h-5', 'w-5 h-5'];
             const tagsHtml = m.top5Styles.map((st, i) => {
-              const color = HOLD_COLORS[(i + 1) % HOLD_COLORS.length];
+              const sc = styleColor(st.name);
               return `
-                <span class="inline-flex items-center rounded-full border-2 font-display font-extrabold anim-slide-up ${sizes[i] || sizes[4]}" style="border-color: ${color.hex}; animation-delay: ${i * 0.08}s">
-                  <span class="${iconSizes[i] || iconSizes[4]} shrink-0" style="color: ${color.hex}">${resolveStyleIcon(st.name)}</span>
+                <span class="inline-flex items-center rounded-full border-2 font-display font-extrabold anim-slide-up ${sizes[i] || sizes[4]}" data-own-chip style="--own: ${sc}; animation-delay: ${i * 0.08}s">
+                  <span class="${iconSizes[i] || iconSizes[4]} shrink-0" data-own-color style="--own: ${sc}">${resolveStyleIcon(st.name)}</span>
                   <span class="text-white">${escapeHtml(st.name)}</span>
-                  <span style="color: ${color.hex}">${st.count}</span>
+                  <span data-own-color style="--own: ${sc}">${st.count}</span>
                 </span>
               `;
             }).join('');
@@ -2659,7 +2826,7 @@
           clearInterval(state.progressTick);
           els.storyScreen.classList.add('hidden');
           els.landingScreen.classList.remove('hidden');
-          renderHolds('landing', '#FF5E1A');
+          applyTheme(LANDING_THEME); renderHolds('landing', LANDING_THEME.hold);
         });
 
         els.autoplayBtn.addEventListener('click', () => {
@@ -2719,7 +2886,7 @@
         });
 
         updateAutoIcon();
-        renderHolds('landing', '#FF5E1A');
+        applyTheme(LANDING_THEME); renderHolds('landing', LANDING_THEME.hold);
       } catch (fatalErr) {
         console.error('Initialization error:', fatalErr);
         const banner = document.getElementById('status-banner');
