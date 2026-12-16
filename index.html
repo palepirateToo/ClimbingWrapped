@@ -2067,9 +2067,20 @@
         }
 
         // The share button: shares whichever slide is on screen
+        // Anonymous usage counts (GoatCounter, cookie-free). Only the event name is sent,
+        // never any climbing data. Does nothing if the counter is blocked or not loaded.
+        function trackEvent(name) {
+          try {
+            if (window.goatcounter && typeof window.goatcounter.count === 'function') {
+              window.goatcounter.count({ path: name, title: name, event: true });
+            }
+          } catch (_) { /* analytics must never break the app */ }
+        }
+
         async function shareCurrentSlide(transparent = false) {
           const m = state.metrics;
           if (!m || posterBusy) return;
+          trackEvent(transparent ? 'share-video-overlay' : 'share-story-image');
           const idx = state.currentSlide;
           // Stop auto-advance so the slide can't change mid-capture
           if (state.autoPlay) { state.autoPlay = false; updateAutoIcon(); resetAutoTimer(); }
@@ -2612,6 +2623,7 @@
           state.metrics = computeMetrics(rawData, yearOverride);
           state.currentSlide = 0;
           state.slideElapsed = 0;
+          state.summaryTracked = false;
 
           // Demo badge in the top bar: visible on every slide while sample data is shown
           const demoBadge = document.getElementById('demo-badge');
@@ -2645,6 +2657,10 @@
           state.slideElapsed = 0;
           renderSlide(idx);
           resetAutoTimer();
+          if (idx === state.totalSlides - 1 && !state.summaryTracked) {
+            state.summaryTracked = true;
+            trackEvent('reached-summary');
+          }
         }
 
         function nextSlide() {
@@ -2766,6 +2782,7 @@
             }
 
             showStatus(`Loaded ${combined.sessions.length} sessions & ${combined.attempts.length} attempts!`);
+            trackEvent('upload-own-data');
             setTimeout(() => { state.isDemo = false; startStory(combined); }, 250);
           } catch (err) {
             console.error('Upload parse error:', err);
@@ -2812,6 +2829,7 @@
           e.stopPropagation();
           const demo = buildDemoData();
           state.isDemo = true;
+          trackEvent('try-sample-data');
           startStory(demo, 2026);
         });
 
@@ -2897,5 +2915,7 @@
       }
     });
   </script>
+  <!-- GoatCounter: cookie-free, anonymous visitor counts -->
+  <script data-goatcounter="https://climbingwrapped.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
