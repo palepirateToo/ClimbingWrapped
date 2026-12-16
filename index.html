@@ -8,10 +8,10 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- JSZip for client-side Griptonite .zip parsing -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-  <!-- Google Fonts: Space Grotesk & Inter -->
+  <!-- Google Fonts: Bricolage Grotesque (headings & numbers) & Inter (body) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Bricolage+Grotesque:wght@600;700;800&display=swap" rel="stylesheet" />
 
   <script>
     tailwind.config = {
@@ -20,7 +20,7 @@
         extend: {
           fontFamily: {
             sans: ['Inter', 'system-ui', 'sans-serif'],
-            display: ['Space Grotesk', 'system-ui', 'sans-serif'],
+            display: ['Bricolage Grotesque', 'system-ui', 'sans-serif'],
           },
           colors: {
             charcoal: '#121212',
@@ -63,8 +63,10 @@
       background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
     }
 
-    /* Thermal Aurora Ribbons (Top & Bottom) */
+    /* Aurora ribbons: switched off (a glow-everything look reads as generic). The elements stay
+       because slide code still sets their colours; the climbing holds give the backgrounds texture. */
     .aurora-ribbon {
+      display: none;
       position: fixed;
       left: -15%;
       width: 130%;
@@ -155,6 +157,53 @@
       will-change: transform;
     }
 
+    /* Climbing-hold background shapes: above the aurora glow, behind all content */
+    #hold-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .bg-hold {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      opacity: 0;
+      transition: opacity 0.7s ease;
+    }
+    .bg-hold.is-in { opacity: 1; }
+    .bg-hold svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      animation: holdDrift var(--drift-dur, 9s) ease-in-out infinite alternate;
+    }
+    @keyframes holdDrift {
+      from { transform: translateY(-6px) rotate(var(--rot, 0deg)); }
+      to   { transform: translateY(6px)  rotate(calc(var(--rot, 0deg) + 4deg)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .bg-hold { transition: none; }
+      .bg-hold svg { animation: none; transform: rotate(var(--rot, 0deg)); }
+    }
+
+    /* While a slide is being captured for sharing: show everything in its finished state */
+    .capturing #slide-viewport *,
+    .capturing #slide-viewport *::before,
+    .capturing #slide-viewport *::after { animation: none !important; transition: none !important; }
+    .capturing #slide-viewport .anim-pop,
+    .capturing #slide-viewport .anim-slide-up { opacity: 1 !important; transform: none !important; }
+    .capturing #slide-viewport .tilt-card { transform: none !important; }
+    .capturing #slide-viewport .hide-in-capture { display: none !important; }
+    /* Transparent overlay export: faint grey text would vanish on bright video, so make it white */
+    .capturing-overlay #slide-viewport [class*="text-white/"],
+    .capturing-overlay #slide-viewport [class*="text-slate-"],
+    .capturing-overlay #slide-viewport [class*="text-gray-"],
+    .capturing-overlay #slide-viewport [class*="text-zinc-"],
+    .capturing-overlay #slide-viewport [class*="text-[#64748B]"],
+    .capturing-overlay #slide-viewport [class*="text-[#94A3B8]"],
+    .capturing-overlay #slide-viewport [class*="text-[#CBD5E1]"] { color: #ffffff !important; }
+
     /* Custom Scrollbar for dense content on small viewports */
     ::-webkit-scrollbar {
       width: 4px;
@@ -171,55 +220,31 @@
 </head>
 <body class="bg-[#121212] text-white selection:bg-[#FF5E1A] selection:text-white">
 
-  <!-- Grain Overlay -->
-  <div class="grain-overlay"></div>
-
   <!-- Dynamic Thermal Aurora Ribbons -->
   <div id="aurora-top" class="aurora-ribbon aurora-top" style="background: linear-gradient(90deg, #38BDF8, #A855F7, #FF5E1A, #FACC15);"></div>
   <div id="aurora-bottom" class="aurora-ribbon aurora-bottom" style="background: linear-gradient(90deg, #F43F5E, #FF5E1A, #2DD4BF, #38BDF8);"></div>
+
+  <!-- Climbing-hold background shapes (filled by renderHolds for the start screen and each slide) -->
+  <div id="hold-layer" aria-hidden="true"></div>
 
   <!-- ===================================================================== -->
   <!-- LANDING / UPLOAD SCREEN                                               -->
   <!-- ===================================================================== -->
   <main id="landing-screen" class="relative z-10 min-h-screen w-full flex flex-col items-center justify-center px-4 py-10">
-    <div class="w-full max-w-lg mx-auto text-center">
+    <div class="w-full max-w-lg mx-auto text-left">
 
-      <!-- Floating Climbing Hold Badges Header -->
-      <div class="flex items-center justify-center gap-3 mb-6">
-        <div class="w-11 h-11 rounded-2xl bg-[#FF5E1A]/20 border border-[#FF5E1A]/40 flex items-center justify-center text-[#FF5E1A] anim-float-1" title="Jug Hold">
-          <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none"><path d="M5 17C5 10 11 6 18 7C25 8 28 13 27 19C26 24 20 25 14 24C8 23 5 21 5 17Z" fill="currentColor"/><path d="M9 15C12 13 19 13 23 16" stroke="#121212" stroke-width="2.4" stroke-linecap="round"/></svg>
-        </div>
-        <div class="w-11 h-11 rounded-2xl bg-[#38BDF8]/20 border border-[#38BDF8]/40 flex items-center justify-center text-[#38BDF8] anim-float-2" title="Crimp Hold">
-          <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none"><rect x="4" y="11" width="24" height="10" rx="4" fill="currentColor"/><line x1="8" y1="14.5" x2="24" y2="14.5" stroke="#121212" stroke-width="2.2" stroke-linecap="round"/></svg>
-        </div>
-        <div class="w-11 h-11 rounded-2xl bg-[#FACC15]/20 border border-[#FACC15]/40 flex items-center justify-center text-[#FACC15] anim-float-3" title="Pinch Hold">
-          <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none"><path d="M11 5H21L24 16L21 27H11L8 16L11 5Z" fill="currentColor"/><circle cx="16" cy="16" r="2.2" fill="#121212"/></svg>
-        </div>
-        <div class="w-11 h-11 rounded-2xl bg-[#F43F5E]/20 border border-[#F43F5E]/40 flex items-center justify-center text-[#F43F5E] anim-float-1" title="Sloper Hold">
-          <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none"><path d="M4 21C4 12 10 7 17 7C24 7 28 13 28 21C28 23.5 23 25 16 25C9 25 4 23.5 4 21Z" fill="currentColor"/></svg>
-        </div>
-        <div class="w-11 h-11 rounded-2xl bg-[#2DD4BF]/20 border border-[#2DD4BF]/40 flex items-center justify-center text-[#2DD4BF] anim-float-2" title="Volume">
-          <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none"><polygon points="16,4 28,25 4,25" fill="currentColor"/><line x1="16" y1="4" x2="16" y2="18" stroke="#121212" stroke-width="2"/><line x1="16" y1="18" x2="28" y2="25" stroke="#121212" stroke-width="2"/><line x1="16" y1="18" x2="4" y2="25" stroke="#121212" stroke-width="2"/></svg>
-        </div>
-      </div>
+      <p class="text-xs sm:text-sm font-bold uppercase tracking-[0.2em] text-[#FF8A50] mb-3">Your year on the wall</p>
 
-      <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-widest bg-white/10 text-[#FACC15] border border-white/15 mb-4">
-        GRIPTONITE • YEAR IN REVIEW
-      </span>
-
-      <h1 class="font-display text-4xl sm:text-6xl font-extrabold tracking-tight leading-[1.05] mb-4">
-        Griptonite
-        <span class="block bg-gradient-to-r from-[#38BDF8] via-[#FF5E1A] to-[#FACC15] bg-clip-text text-transparent">
-          Wrapped 2026
-        </span>
+      <h1 class="font-display text-6xl sm:text-7xl font-extrabold tracking-tight leading-[0.92] mb-5">
+        Griptonite<br />Wrapped
       </h1>
 
-      <p class="text-slate-300 text-sm sm:text-base max-w-md mx-auto mb-7 leading-relaxed">
-        Drop your Griptonite <code class="text-[#38BDF8] bg-white/10 px-1.5 py-0.5 rounded">export.zip</code> (or raw <code class="text-[#FACC15] bg-white/10 px-1.5 py-0.5 rounded">.json</code> files) to relive your sends, project battles, home wall visits, and favorite holds.
+      <p class="text-slate-300 text-base sm:text-lg max-w-md mb-8 leading-relaxed">
+        Drop in your Griptonite export and see your climbing year: sends, projects, your nemesis and all.
       </p>
 
-      <!-- Dropzone Card -->
-      <div id="dropzone" class="relative rounded-3xl bg-white/[0.06] backdrop-blur-xl border-2 border-dashed border-white/20 hover:border-[#38BDF8] transition-all p-7 sm:p-8 mb-5 cursor-pointer group">
+      <!-- Drop area: the whole block accepts a dragged-in file (no visible box) -->
+      <div id="dropzone" class="relative mb-5">
         <!-- Visually hidden real file input -->
         <input
           type="file"
@@ -229,35 +254,22 @@
           style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;"
         />
 
-        <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-[#FF5E1A] to-[#F43F5E] flex items-center justify-center shadow-lg shadow-[#FF5E1A]/30 group-hover:scale-105 transition-transform">
-          <svg class="w-7 h-7 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4" />
-          </svg>
-        </div>
-
-        <p class="font-display font-bold text-lg text-white mb-1">
-          Drop your Griptonite export here
-        </p>
-        <p class="text-xs text-slate-400 mb-5">
-          Supports <span class="text-slate-200 font-medium">griptonite-export-*.zip</span> or individual <span class="text-slate-200 font-medium">.json</span> files • 100% private in-browser
-        </p>
-
-        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+        <div class="flex flex-col gap-3">
           <!-- Native label reliably opens file picker on iOS, Android, and Desktop -->
           <label
             for="file-input"
             id="upload-label"
-            class="w-full sm:w-auto px-6 py-3.5 rounded-full font-display font-bold text-sm bg-white text-[#121212] hover:bg-[#38BDF8] hover:text-[#121212] transition-colors cursor-pointer shadow-lg active:scale-95 select-none"
+            class="w-full text-center px-6 py-4 rounded-full font-display font-bold text-base bg-white text-[#121212] hover:bg-[#FF8A50] transition-colors cursor-pointer active:scale-[0.98] select-none"
           >
-            Select Export File
+            Upload your export (.zip)
           </label>
 
           <button
             type="button"
             id="demo-btn"
-            class="w-full sm:w-auto px-6 py-3.5 rounded-full font-display font-bold text-sm bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-all cursor-pointer active:scale-95"
+            class="w-full px-6 py-4 rounded-full font-display font-bold text-base text-white border-2 border-white/25 hover:border-white/60 transition-colors cursor-pointer active:scale-[0.98]"
           >
-            Try Demo Mode (2026)
+            Try it with sample data
           </button>
         </div>
       </div>
@@ -267,13 +279,16 @@
 
       <!-- Optional Year Filter Pill (shown if multi-year data detected) -->
       <div id="year-selector-wrap" class="hidden flex items-center justify-center gap-2 text-xs text-slate-400">
-        <span>Filter Year:</span>
+        <span>Year:</span>
         <select id="year-select" class="bg-white/10 border border-white/20 rounded-full px-3 py-1 text-white font-semibold focus:outline-none"></select>
       </div>
 
       <!-- Disclaimer: this uses Griptonite's name but isn't made by them -->
-      <p class="mt-6 text-[11px] sm:text-xs text-slate-500 leading-relaxed max-w-sm mx-auto">
-        Unofficial fan project. Not affiliated with, endorsed by, or made by Griptonite.
+      <p class="mt-8 text-xs sm:text-sm text-slate-400 leading-relaxed">
+        It all runs in your browser. Your file never leaves your device.
+      </p>
+      <p class="mt-2 text-xs sm:text-sm text-slate-500 leading-relaxed">
+        Unofficial fan project, not affiliated with Griptonite.
       </p>
     </div>
   </main>
@@ -292,7 +307,7 @@
         <button
           type="button"
           id="back-home-btn"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold text-white/90 backdrop-blur-md transition active:scale-95"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold text-white/90 transition active:scale-95"
           title="Back to Upload"
         >
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
@@ -302,8 +317,12 @@
         </button>
 
         <div class="flex items-center gap-2">
-          <span class="hidden sm:inline-block text-[11px] font-display font-extrabold tracking-widest uppercase text-[#FACC15]">
-            GRIPTONITE WRAPPED 2026
+          <span id="story-year-label" class="hidden sm:inline-block text-[11px] font-display font-extrabold tracking-widest uppercase text-[#FACC15]">
+            GRIPTONITE WRAPPED
+          </span>
+          <!-- Shown on every slide while demo data is loaded (toggled in startStory) -->
+          <span id="demo-badge" class="hidden text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full bg-[#F43F5E]/20 text-[#FDA4AF] border border-dashed border-[#F43F5E]/60" title="These slides use sample data, not a real climber's year">
+            Demo data
           </span>
           <span id="slide-counter-pill" class="text-xs font-display font-bold tracking-wider uppercase px-3 py-1 rounded-full bg-white/10 text-white/80">
             1 / 10
@@ -321,10 +340,6 @@
         </div>
       </div>
     </header>
-
-    <!-- Invisible Left/Right Tap Zones for Story Navigation -->
-    <div id="tap-prev" class="fixed inset-y-20 left-0 w-1/4 z-20 cursor-pointer" title="Previous Slide"></div>
-    <div id="tap-next" class="fixed inset-y-20 right-0 w-1/4 z-20 cursor-pointer" title="Next Slide"></div>
 
     <!-- Center Slide Viewport -->
     <div id="slide-viewport" class="relative z-20 flex-1 w-full max-w-xl mx-auto px-5 py-2 flex flex-col justify-center overflow-y-auto">
@@ -348,7 +363,7 @@
         <button
           type="button"
           id="next-btn"
-          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white text-[#121212] hover:bg-[#38BDF8] font-display font-bold text-sm shadow-lg transition active:scale-95"
+          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white text-[#121212] hover:bg-[#38BDF8] font-display font-bold text-sm transition active:scale-95"
         >
           <span id="next-btn-label">Next</span>
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
@@ -357,22 +372,37 @@
         </button>
       </div>
 
+      <div class="relative">
+      <!-- Share options: pops up above the share button -->
+      <div id="share-menu" class="hidden absolute bottom-full right-0 mb-2 w-60 rounded-2xl bg-[#1E1E1E] border border-white/15 p-1.5 shadow-xl" role="menu">
+        <button type="button" data-share="story" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-white/10 transition" role="menuitem">
+          <span class="block font-display font-bold text-sm text-white">Story image</span>
+          <span class="block text-xs text-white/55">Full slide with background</span>
+        </button>
+        <button type="button" data-share="overlay" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-white/10 transition" role="menuitem">
+          <span class="block font-display font-bold text-sm text-white">Transparent overlay</span>
+          <span class="block text-xs text-white/55">Just the stats, to put over your climbing videos</span>
+        </button>
+      </div>
       <button
         type="button"
         id="share-story-btn"
-        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/12 hover:bg-white/20 border border-white/20 backdrop-blur-md font-display font-bold text-xs sm:text-sm text-white transition active:scale-95"
+        aria-haspopup="menu"
+        aria-expanded="false"
+        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/12 hover:bg-white/20 border border-white/20 font-display font-bold text-xs sm:text-sm text-white transition active:scale-95"
       >
         <svg class="w-4 h-4 text-[#FACC15]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
         </svg>
-        <span>Share this story</span>
+        <span>Share this slide</span>
       </button>
+      </div>
     </footer>
   </section>
 
   <!-- Toast Notification (Never uses alert()) -->
   <div id="toast-box" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-3">
-    <div id="toast-text" class="px-4 py-2.5 rounded-full bg-white text-[#121212] font-display font-bold text-xs sm:text-sm shadow-2xl">
+    <div id="toast-text" class="px-4 py-2.5 rounded-full bg-white text-[#121212] font-display font-bold text-xs sm:text-sm">
       Copied to clipboard!
     </div>
   </div>
@@ -387,55 +417,272 @@
     document.addEventListener('DOMContentLoaded', () => {
       try {
         // -------------------------------------------------------------------
-        // 1. VECTOR ICONS LIBRARY (Climbing Holds, Styles & Gear)
+        // PICTOGRAM ICON SET
+        // Two families built from shared parts so they stay consistent:
+        //  • Holds: a hand gripping the hold (hold drawn lighter, hand solid)
+        //  • Wall angles & skills: a pictogram climber on the wall or doing the move
+        // All on a 36×36 grid in currentColor; a dark outline separates overlapping parts.
         // -------------------------------------------------------------------
+        const ICON_INK = '#121212';
+        const iconPts = pts => pts.map(p => p.map(n => +n.toFixed(2)).join(',')).join(' ');
+        const iconLine = (pts, w = 2.8, color = 'currentColor', opacity = 1) =>
+          `<polyline points="${iconPts(pts)}" fill="none" stroke="${color}" stroke-opacity="${opacity}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+        const iconSvg = inner => `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none">${inner}</svg>`;
+        const iconShape = (d, opacity = 1) => `<path d="${d}" fill="currentColor" fill-opacity="${opacity}"/>`;
+        const iconBolt = (x, y, r = 1.8) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${ICON_INK}"/>`; // the bolt hole on a gym hold
+        const iconDot = (x, y, r = 1.8, opacity = 1) => `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" fill-opacity="${opacity}"/>`;
+
+        // A pictogram climber: round head, thick torso (neck → hip), limbs as bent polylines.
+        // Drawn with a dark outline first so the figure reads clearly against walls and holds.
+        function iconClimber({ head, neck, hip, arms = [], legs = [], gap = 1.6 }) {
+          const parts = (color, extra) =>
+            `<circle cx="${head[0]}" cy="${head[1]}" r="${3 + extra / 2}" fill="${color}"/>` +
+            iconLine([neck, hip], 4.4 + extra, color) +
+            arms.map(a => iconLine(a, 2.7 + extra, color)).join('') +
+            legs.map(l => iconLine(l, 3 + extra, color)).join('');
+          return parts(ICON_INK, gap) + parts('currentColor', 0);
+        }
+
+        // A mitten-style hand drawn fingers-up around (0,0) = bottom of the palm, then placed with
+        // translate/rotate/scale. `fingers` = length of index→little finger (0 = curled away).
+        function iconHand({ x, y, rot = 0, s = 1, fingers = [11, 12.5, 12, 10], thumb = true }) {
+          const fx = [-4.65, -1.55, 1.55, 4.65];
+          const fw = 2.5, ol = 1.2; // finger width, outline thickness
+          let g = `<rect x="${-6 - ol}" y="${-9 - ol}" width="${12 + ol * 2}" height="${9.5 + ol * 2}" rx="${3 + ol}" fill="${ICON_INK}"/>` +
+                  `<rect x="-6" y="-9" width="12" height="9.5" rx="3" fill="currentColor"/>`;
+          fingers.forEach((len, i) => {
+            if (len <= 0) return;
+            g += `<line x1="${fx[i]}" y1="-7" x2="${fx[i]}" y2="${-8 - len}" stroke="${ICON_INK}" stroke-width="${fw + ol * 2}" stroke-linecap="round"/>` +
+                 `<line x1="${fx[i]}" y1="-7" x2="${fx[i]}" y2="${-8 - len}" stroke="currentColor" stroke-width="${fw}" stroke-linecap="round"/>`;
+          });
+          if (thumb) {
+            g += `<line x1="-4.6" y1="-2.5" x2="-9.4" y2="-8.6" stroke="${ICON_INK}" stroke-width="${fw + 0.4 + ol * 2}" stroke-linecap="round"/>` +
+                 `<line x1="-4.6" y1="-2.5" x2="-9.4" y2="-8.6" stroke="currentColor" stroke-width="${fw + 0.4}" stroke-linecap="round"/>`;
+          }
+          return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})">${g}</g>`;
+        }
+
+        // ---------------- Holds: a hand on each hold type ----------------
         const HOLD_ICONS = {
-          Jug: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M5 19C5 11 12 6 20 7C28 8 32 14 31 21C30 27 23 28 16 27C9 26 5 24 5 19Z" fill="currentColor"/><path d="M10 17C14 14.5 22 14.5 26 18" stroke="#121212" stroke-width="2.6" stroke-linecap="round"/></svg>`,
-          Crimp: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><rect x="4" y="12" width="28" height="12" rx="4.5" fill="currentColor"/><line x1="9" y1="16" x2="27" y2="16" stroke="#121212" stroke-width="2.4" stroke-linecap="round"/></svg>`,
-          Sloper: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M4 24C4 13 11 7 19 7C27 7 32 14 32 24C32 27 26 29 18 29C10 29 4 27 4 24Z" fill="currentColor"/><path d="M11 15C15 12.5 22 12.5 25 15" stroke="#121212" stroke-width="2" stroke-linecap="round" opacity="0.55"/></svg>`,
-          Pinch: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M12 5H24L28 18L24 31H12L8 18L12 5Z" fill="currentColor"/><circle cx="18" cy="18" r="2.5" fill="#121212"/></svg>`,
-          Pocket: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><circle cx="18" cy="18" r="13" fill="currentColor"/><ellipse cx="18" cy="18" rx="6.5" ry="4.5" fill="#121212"/></svg>`,
-          Sidepull: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M10 6C19 6 27 11 27 18C27 25 19 30 10 30C8 23 8 13 10 6Z" fill="currentColor"/><path d="M15 11C18 14 18 22 15 25" stroke="#121212" stroke-width="2.4" stroke-linecap="round"/></svg>`,
-          Undercling: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M5 13C5 9 11 7 18 7C25 7 31 9 31 13C31 22 25 28 18 28C11 28 5 22 5 13Z" fill="currentColor"/><path d="M11 21C15 23.5 21 23.5 25 21" stroke="#121212" stroke-width="2.4" stroke-linecap="round"/></svg>`,
-          Volume: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><polygon points="18,4 32,29 4,29" fill="currentColor"/><line x1="18" y1="4" x2="18" y2="21" stroke="#121212" stroke-width="2.2"/><line x1="18" y1="21" x2="32" y2="29" stroke="#121212" stroke-width="2.2"/><line x1="18" y1="21" x2="4" y2="29" stroke="#121212" stroke-width="2.2"/></svg>`,
-          'Dual-Tex': `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><rect x="5" y="7" width="26" height="22" rx="7" fill="currentColor"/><path d="M5 19H31V22C31 25.866 27.866 29 24 29H12C8.134 29 5 25.866 5 22V19Z" fill="#121212" opacity="0.35"/><circle cx="13" cy="13" r="1.5" fill="#121212"/><circle cx="23" cy="13" r="1.5" fill="#121212"/></svg>`,
-          ChalkBag: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M9 11H27L25 29C24.8 30.7 23.4 32 21.7 32H14.3C12.6 32 11.2 30.7 11 29L9 11Z" fill="currentColor"/><rect x="8" y="8" width="20" height="4" rx="2" fill="#ffffff"/><path d="M13 20L18 16L23 20L18 25L13 20Z" fill="#121212" opacity="0.4"/></svg>`,
-          Quickdraw: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><rect x="13" y="4" width="10" height="9" rx="4.5" stroke="currentColor" stroke-width="2.8"/><rect x="15.5" y="13" width="5" height="10" rx="2" fill="#ffffff"/><rect x="13" y="23" width="10" height="9" rx="4.5" stroke="currentColor" stroke-width="2.8"/></svg>`,
-          Shoe: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M5 24C5 20 9 17 14 16L21 10L26 13L29 22C30 25 28 27 24 27H8C6 27 5 26 5 24Z" fill="currentColor"/><path d="M5 24H29" stroke="#121212" stroke-width="2.5"/></svg>`,
-          Flag: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><line x1="9" y1="5" x2="9" y2="32" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/><path d="M9 6H28L24 13L28 20H9V6Z" fill="currentColor"/></svg>`,
-          Summit: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M2 32L14 13L19.5 21.5L23.5 16L34 32H2Z" fill="currentColor"/><path d="M14 13L10.6 18.4L13 17.2L15.2 19.2L16.9 17.5Z" fill="#ffffff" opacity="0.85"/><line x1="14" y1="13" x2="14" y2="3.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/><path d="M14 4H22.5L20.5 6.75L22.5 9.5H14V4Z" fill="#FACC15"/></svg>`
+          // Holds are drawn on their own (no hands): a bold solid shape, with dark cuts showing
+          // where you grip and a small bolt hole so each one reads as a gym hold.
+
+          // A big bucket: a deep incut opening across the top
+          Jug: iconSvg(
+            iconShape('M3.5 15 C3.5 8.5 9 5 18 5 C27 5 32.5 8.5 32.5 15 C32.5 25.5 26.5 32 18 32 C9.5 32 3.5 25.5 3.5 15 Z') +
+            `<path d="M8 13.4 C10.5 19.4 25.5 19.4 28 13.4 C25.5 9.8 10.5 9.8 8 13.4 Z" fill="${ICON_INK}"/>` +
+            iconBolt(18, 25.4)),
+          // A thin, sharp edge: just enough for the fingertips
+          Crimp: iconSvg(
+            iconShape('M3 17.5 C3 16.1 4.1 15 5.5 15 H30.5 C31.9 15 33 16.1 33 17.5 V22.5 C33 24.4 31.4 26 29.5 26 H6.5 C4.6 26 3 24.4 3 22.5 Z') +
+            `<path d="M5.5 18.2 H30.5" stroke="${ICON_INK}" stroke-width="1.8" stroke-linecap="round"/>` +
+            iconBolt(18, 22.2, 1.5)),
+          // A smooth rounded dome with no edge to hold
+          Sloper: iconSvg(
+            iconShape('M2.5 30.5 C2.5 17.5 9.5 8.5 18 8.5 C26.5 8.5 33.5 17.5 33.5 30.5 C33.5 31.6 32.6 32.5 31.5 32.5 H4.5 C3.4 32.5 2.5 31.6 2.5 30.5 Z') +
+            `<path d="M9.5 18.5 C11.5 14.5 14.5 12.6 17.5 12.2" stroke="${ICON_INK}" stroke-opacity="0.45" stroke-width="1.8" stroke-linecap="round"/>` +
+            iconBolt(18, 25)),
+          // A tall, narrow block gripped from both sides (grip ridges down each side)
+          Pinch: iconSvg(
+            iconShape('M16 2.5 H20 C23.3 2.5 26 5.2 26 8.5 V27.5 C26 30.8 23.3 33.5 20 33.5 H16 C12.7 33.5 10 30.8 10 27.5 V8.5 C10 5.2 12.7 2.5 16 2.5 Z') +
+            `<path d="M13.4 8.5 V27.5 M22.6 8.5 V27.5" stroke="${ICON_INK}" stroke-opacity="0.6" stroke-width="1.8" stroke-linecap="round"/>` +
+            iconBolt(18, 18, 1.6)),
+          // A rounded hold with a deep two-finger hole
+          Pocket: iconSvg(
+            iconShape('M18 3.5 C27 3.5 33 10 33 18.5 C33 27 27 32.5 18 32.5 C9 32.5 3 27 3 18.5 C3 10 9 3.5 18 3.5 Z') +
+            `<ellipse cx="18" cy="15.5" rx="6.2" ry="4.4" fill="${ICON_INK}"/>` +
+            `<ellipse cx="18" cy="14.4" rx="4.2" ry="2.2" fill="currentColor" fill-opacity="0.25"/>` +
+            iconBolt(25.6, 25.4, 1.6)),
+          // A vertical flake with its edge on the left, pulled sideways (arrow)
+          Sidepull: iconSvg(
+            iconShape('M17.5 3 C27 3 33 9.5 33 18 C33 26.5 27 33 17.5 33 C15.5 33 14.6 31.2 15.4 29.4 C17.4 25 17.4 11 15.4 6.6 C14.6 4.8 15.5 3 17.5 3 Z') +
+            `<path d="M19.2 7.5 C21.2 12.5 21.2 23.5 19.2 28.5" stroke="${ICON_INK}" stroke-width="1.9" stroke-linecap="round"/>` +
+            iconBolt(26.5, 18) +
+            iconLine([[3, 18], [10.5, 18]], 2.6) + iconLine([[6.4, 14.4], [2.8, 18], [6.4, 21.6]], 2.6)),
+          // A wide hold whose incut faces down, with an arrow showing you pull up into it from below
+          Undercling: iconSvg(
+            iconShape('M7 3 H29 C31.8 3 34 5.2 34 8 V12.5 C34 15.8 31.3 18.5 28 18.5 H8 C4.7 18.5 2 15.8 2 12.5 V8 C2 5.2 4.2 3 7 3 Z') +
+            `<path d="M7.5 15.2 C11 11 25 11 28.5 15.2 C25 17.4 11 17.4 7.5 15.2 Z" fill="${ICON_INK}"/>` +
+            iconBolt(6.8, 7.8, 1.5) +
+            iconLine([[18, 33.5], [18, 22.5]], 3) + iconLine([[13.4, 27], [18, 22.4], [22.6, 27]], 3)),
+          // A big triangular volume with facet lines
+          Volume: iconSvg(
+            iconShape('M2.5 33 L19 3.5 L33.5 33 Z') +
+            `<path d="M19 3.5 L16.8 22.5 L2.5 33 M16.8 22.5 L33.5 33" stroke="${ICON_INK}" stroke-opacity="0.55" stroke-width="1.6" stroke-linejoin="round"/>` +
+            iconBolt(16.8, 22.5, 1.5)),
+          // Two slabs with a zig-zag crack between them
+          Crack: iconSvg(
+            iconShape('M2.5 2.5 H15 L13 12 L17 21.5 L14 33.5 H2.5 Z') +
+            iconShape('M33.5 2.5 H21 L19 12 L23 21.5 L20 33.5 H33.5 Z')),
+          // A wide block squeezed from both sides (arrows pressing in)
+          Compression: iconSvg(
+            iconShape('M13 6 H23 C25.2 6 27 7.8 27 10 V26 C27 28.2 25.2 30 23 30 H13 C10.8 30 9 28.2 9 26 V10 C9 7.8 10.8 6 13 6 Z') +
+            iconBolt(18, 18, 1.6) +
+            iconLine([[2.6, 18], [7.4, 18]], 2.6) + iconLine([[4.6, 14.8], [7.6, 18], [4.6, 21.2]], 2.6) +
+            iconLine([[33.4, 18], [28.6, 18]], 2.6) + iconLine([[31.4, 14.8], [28.4, 18], [31.4, 21.2]], 2.6)),
+          // An irregular natural-rock feature on the wall
+          Features: iconSvg(
+            iconShape('M6 23 L9.6 10.4 C10.2 8.4 12 7 14 7.2 L21.4 7.8 L27.6 4.6 C29.4 3.8 31.4 5.2 31.2 7.2 L30 19.4 L32.6 25.6 C33.4 27.6 32 29.8 29.8 29.8 H10.6 C8.6 29.8 6.6 28.6 6.2 26.6 Z') +
+            `<path d="M14 12.4 L19.4 17.6 L17.4 24.2 M19.4 17.6 L26.2 15.2" stroke="${ICON_INK}" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>` +
+            iconBolt(24.6, 23.4, 1.5)),          // Kept for the demo data's "Dual-Tex" holds: a dome, half of it textured
+          'Dual-Tex': iconSvg(
+            iconShape('M2.5 30.5 C2.5 17.5 9.5 8.5 18 8.5 C26.5 8.5 33.5 17.5 33.5 30.5 C33.5 31.6 32.6 32.5 31.5 32.5 H4.5 C3.4 32.5 2.5 31.6 2.5 30.5 Z') +
+            `<path d="M18 9 V32" stroke="${ICON_INK}" stroke-opacity="0.55" stroke-width="1.6"/>` +
+            [[22, 17], [26, 21], [22.5, 24.5], [28.5, 26.5], [25, 29]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.1" fill="${ICON_INK}" fill-opacity="0.6"/>`).join('')),          // Summit used by the summary card
+          Summit: iconSvg(
+            iconShape('M2 33 L14 13 L19.5 21.5 L23.5 16 L34 33 Z') +
+            iconLine([[14, 13], [14, 3.5]], 2, '#ffffff') +
+            `<path d="M14 4 H22.5 L20.5 6.75 L22.5 9.5 H14 Z" fill="#FACC15"/>`),
+          Flag: iconSvg(
+            iconLine([[9, 5], [9, 32]], 2.8, '#ffffff') + iconShape('M9 6 H28 L24 13 L28 20 H9 Z'))
         };
 
-        // Two families, both on a 36×36 grid in currentColor:
-        //  • Wall angles: a wall profile standing on a faint floor line, holds on the climbing face (right side)
-        //  • Movement / skills: a bold symbol of the move itself
-        const STYLE_FLOOR = `<path d="M3 32.5H33" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity="0.4"/>`;
+        // ---------------- Wall angles & skills: a climber on the wall / doing the move ----------------
         const STYLE_ICONS = {
-          // ---- Wall angles ----
-          Vert: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><rect x="9" y="4" width="11" height="27" rx="1.5" fill="currentColor"/><circle cx="21" cy="10" r="2.6" fill="currentColor"/><circle cx="21" cy="18.5" r="2.6" fill="currentColor"/><circle cx="21" cy="26" r="2.6" fill="currentColor"/>${STYLE_FLOOR}</svg>`,
-          Slab: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M5 4H13L27 31H5V4Z" fill="currentColor"/><circle cx="25.2" cy="24.6" r="2.4" fill="currentColor"/><circle cx="20.6" cy="15.8" r="2.4" fill="currentColor"/><circle cx="16.4" cy="7.8" r="2.4" fill="currentColor"/>${STYLE_FLOOR}</svg>`,
-          Overhang: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M5 4H31L13 31H5V4Z" fill="currentColor"/><circle cx="17.6" cy="26.4" r="2.4" fill="currentColor"/><circle cx="22.9" cy="18.4" r="2.4" fill="currentColor"/><circle cx="28" cy="10.6" r="2.4" fill="currentColor"/>${STYLE_FLOOR}</svg>`,
-          Roof: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M5 4H32V12H14V31H5V4Z" fill="currentColor"/><circle cx="20" cy="13" r="2.4" fill="currentColor"/><circle cx="27" cy="13" r="2.4" fill="currentColor"/><circle cx="15" cy="22.5" r="2.4" fill="currentColor"/>${STYLE_FLOOR}</svg>`,
-          Arete: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M18 4L7 9.5V31H18V4Z" fill="currentColor" opacity="0.5"/><path d="M18 4L29 9.5V31H18V4Z" fill="currentColor"/>${STYLE_FLOOR}</svg>`,
-          Groove: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M5 4L18 11V31H5V4Z" fill="currentColor" opacity="0.5"/><path d="M31 4L18 11V31H31V4Z" fill="currentColor"/>${STYLE_FLOOR}</svg>`,
-          Chimney: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><rect x="4" y="4" width="8" height="27" rx="1.5" fill="currentColor"/><rect x="24" y="4" width="8" height="27" rx="1.5" fill="currentColor"/><path d="M14.5 18H21.5M16.5 14.5L13.5 18L16.5 21.5M19.5 14.5L22.5 18L19.5 21.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>${STYLE_FLOOR}</svg>`,
-          Step: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M5 4H13V13H21V22H30V31H5V4Z" fill="currentColor"/>${STYLE_FLOOR}</svg>`,
-          Traverse: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M5 12H29M24 7L29.5 12L24 17" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="25" r="3.4" fill="currentColor"/><circle cx="18" cy="25" r="3.4" fill="currentColor"/><circle cx="28" cy="25" r="3.4" fill="currentColor"/></svg>`,
-
-          // ---- Movement & skills ----
-          Power: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M21 3L7.5 20.5H17L14.5 33L28.5 14.5H19L21 3Z" fill="currentColor"/></svg>`,
-          Dynamic: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M7 30C7.5 19 14 11 22 9" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="3.2 3.6"/><path d="M18.5 6.5L22.8 8.8L20 12.8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28.5" cy="8" r="4.2" fill="currentColor"/><circle cx="7" cy="30" r="2.6" fill="currentColor" opacity="0.6"/></svg>`,
-          // Climbing shoe (heel left, downturned toe right) placed precisely on a small foothold
-          Technical: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M3.5 21V9.5C3.5 8.4 4.4 7.5 5.5 7.5H10.5C11.4 7.5 12.2 8.1 12.4 9L13 11.5L22 14C27.5 15.5 31.5 18.6 32.4 22.3C32.8 24 31.6 25.5 29.9 25.5H8C5.5 25.5 3.5 23.5 3.5 21Z" fill="currentColor"/><path d="M3.8 21.5H31.5" stroke="#121212" stroke-width="1.8" opacity="0.55"/><path d="M14.5 12.5L12.5 19M19.5 13.8L17.5 20" stroke="#121212" stroke-width="2" stroke-linecap="round" opacity="0.55"/><rect x="24" y="28" width="10" height="4.5" rx="2.25" fill="currentColor" opacity="0.6"/></svg>`,
-          Fingery: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><rect x="7.5" y="8" width="5.5" height="15" rx="2.75" fill="currentColor" opacity="0.6"/><rect x="15.25" y="5" width="5.5" height="18" rx="2.75" fill="currentColor" opacity="0.6"/><rect x="23" y="7" width="5.5" height="16" rx="2.75" fill="currentColor" opacity="0.6"/><rect x="4" y="24.5" width="28" height="6.5" rx="2" fill="currentColor"/></svg>`,
-          Compression: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><rect x="14.5" y="7" width="7" height="22" rx="2" fill="currentColor" opacity="0.5"/><path d="M2.5 15H7V10.5L13 18L7 25.5V21H2.5V15ZM33.5 15H29V10.5L23 18L29 25.5V21H33.5V15Z" fill="currentColor"/></svg>`,
-          Sustained: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M8 29L18 22L28 29" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/><path d="M8 20.5L18 13.5L28 20.5" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/><path d="M8 12L18 5L28 12" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-          Endurance: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M3 19H10L14 9L20.5 28L25 19H33" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-          Mantle: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M3 23H33V29C33 30.1 32.1 31 31 31H5C3.9 31 3 30.1 3 29V23Z" fill="currentColor"/><path d="M18 19V7M12 12.5L18 6.5L24 12.5" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-          Wild: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><path d="M16 5C17 14 21 18.5 30 19.5C21 20.5 17 25 16 34C15 25 11 20.5 2 19.5C11 18.5 15 14 16 5Z" fill="currentColor"/><path d="M28 3C28.4 6.6 29.9 8.1 33.5 8.5C29.9 8.9 28.4 10.4 28 14C27.6 10.4 26.1 8.9 22.5 8.5C26.1 8.1 27.6 6.6 28 3Z" fill="currentColor" opacity="0.6"/></svg>`,
-
+          // --- Wall angles ---
+          // Each one is a solid wall silhouette with a smaller climber overlapping it; the climber's
+          // dark outline cuts it out of the wall, so the whole icon reads as one bold shape.
+          // Tall narrow wall, climber on its right edge
+          Vert: iconSvg(
+            iconShape('M12 3 H19 C20.1 3 21 3.9 21 5 V31 C21 32.1 20.1 33 19 33 H12 C10.9 33 10 32.1 10 31 V5 C10 3.9 10.9 3 12 3 Z') +
+            iconClimber({ gap: 2.4, head: [25, 9.4], neck: [24.2, 12.6], hip: [24.8, 20.4],
+              arms: [[[24.2, 13.2], [22, 10.6], [19.6, 8.6]], [[24.2, 13.6], [22, 16.2], [19.6, 16]]],
+              legs: [[[24.8, 20.4], [21.8, 23.6], [19.8, 24.2]], [[24.8, 20.4], [26.4, 26.4], [21.4, 30.6]]] })),
+          // Tall prism rising to a point, climber low on its edge
+          Arete: iconSvg(
+            iconShape('M8 15 L25 3.6 C25.9 3 27 3.6 27 4.7 V31 C27 32.1 26.1 33 25 33 H10 C8.9 33 8 32.1 8 31 Z') +
+            iconLine([[21.4, 8.6], [21.4, 32]], 1.4, ICON_INK, 0.5) +
+            iconClimber({ gap: 2.4, head: [30.4, 15.6], neck: [29.6, 18.6], hip: [30.2, 25.6],
+              arms: [[[29.6, 19.2], [28.2, 16.4], [26, 14.8]], [[29.6, 19.6], [27.8, 21.6], [25.8, 21.2]]],
+              legs: [[[30.2, 25.6], [27.6, 28], [25.8, 28.4]], [[30.2, 25.6], [31.4, 30.4], [27.4, 33.2]]] })),
+          // Wall bulging out to the right, climber hanging under the bulge
+          Barrel: iconSvg(
+            iconShape('M6.5 4 H18 C26.5 4 31.5 10 31.5 16.5 C31.5 18.6 30.6 20.4 29 21.4 L7.4 31 C6.2 31.6 5 30.8 5 29.4 V5.5 C5 4.7 5.7 4 6.5 4 Z') +
+            iconClimber({ gap: 2.4, head: [30.6, 25.4], neck: [27.6, 25.6], hip: [21, 28.6],
+              arms: [[[28, 25.2], [29.6, 22.6], [30, 19.8]], [[27.4, 25.6], [25, 23.6], [24.6, 21.2]]],
+              legs: [[[21, 28.6], [17, 26.6], [13.4, 27.4]], [[21, 28.6], [17.2, 31], [13, 32.6]]] })),
+          // Two walls, climber stemming between them
+          Chimney: iconSvg(
+            iconShape('M5 6.4 L10.6 4.6 C11.4 4.4 12 4.9 12 5.7 V31 C12 32.1 11.1 33 10 33 H6 C4.9 33 4 32.1 4 31 V7.4 C4 7 4.4 6.6 5 6.4 Z') +
+            iconShape('M24 4.6 C24 3.6 24.9 2.9 25.8 3.2 L31 4.8 C31.6 5 32 5.5 32 6.1 V31 C32 32.1 31.1 33 30 33 H26 C24.9 33 24 32.1 24 31 Z') +
+            iconClimber({ gap: 2.4, head: [18, 8.6], neck: [18, 11.8], hip: [18, 19.4],
+              arms: [[[18, 12.4], [14.6, 11.4], [11, 8.8]], [[18, 12.4], [21.4, 13.6], [24.6, 12]]],
+              legs: [[[18, 19.4], [14.4, 22], [11.4, 26.6]], [[18, 19.4], [22, 23.4], [24.6, 28]]] })),
+          // Wide wedge narrowing to a corner, climber crouched in the bottom of it
+          Groove: iconSvg(
+            iconShape('M4.5 5 H31.5 C32.6 5 33.4 6.1 33 7.1 L30.6 13.6 L21.4 24.2 C20.6 25.1 19.3 25.3 18.3 24.6 L4.2 14.6 C3.4 14 3 13.2 3 12.3 V6.5 C3 5.7 3.7 5 4.5 5 Z') +
+            iconLine([[17, 5.6], [19.6, 24]], 1.4, ICON_INK, 0.5) +
+            iconClimber({ gap: 2.4, head: [16.6, 17.4], neck: [18.2, 20.2], hip: [21.6, 25],
+              arms: [[[18.2, 20.8], [14.6, 20], [12.2, 17.6]], [[18.4, 20.8], [21.6, 18.6], [24.6, 17.6]]],
+              legs: [[[21.6, 25], [17.6, 27], [15, 30.2]], [[21.6, 25], [25.6, 25.4], [27.2, 29.8]]] })),
+          // Wall leaning over from the right, climber hanging under its face
+          Overhang: iconSvg(
+            iconShape('M5.2 3 H30 C31.1 3 32 3.9 32 5 V31 C32 32.1 31.1 33 30 33 H27.4 C26.6 33 26 32.6 25.6 31.9 L4 5.2 C3.4 4.3 4.1 3 5.2 3 Z') +
+            iconClimber({ gap: 2.4, head: [8.8, 17.2], neck: [10.6, 19.6], hip: [15.4, 25.8],
+              arms: [[[10.6, 19.2], [10, 14.6], [11.6, 11]], [[11, 19.8], [14.6, 18], [17.4, 17]]],
+              legs: [[[15.4, 25.8], [19.4, 25], [22.4, 23.6]], [[15.4, 25.8], [15.6, 30.4], [19.2, 33]]] })),
+          // Wall with a ceiling running off to the right, climber hanging flat under it
+          Roof: iconSvg(
+            iconShape('M6.5 4 H31 C32.4 4 33.3 5.4 32.8 6.7 L30.8 11.8 C30.5 12.5 29.8 13 29 13 H12 V31 C12 32.1 11.1 33 10 33 H6.5 C5.4 33 4.5 32.1 4.5 31 V6 C4.5 4.9 5.4 4 6.5 4 Z') +
+            iconClimber({ gap: 2.4, head: [28, 19.8], neck: [25.2, 18.2], hip: [18.6, 18.4],
+              arms: [[[25.6, 17.8], [27.6, 15.4], [28, 11.6]], [[24.8, 18.2], [23.2, 15.6], [22.4, 11.6]]],
+              legs: [[[18.6, 18.4], [16.4, 15.4], [14.6, 11.8]], [[18.6, 18.4], [15.6, 21.6], [11.4, 21.4]]] })),
+          // Wall leaning back, climber standing on it
+          Slab: iconSvg(
+            iconShape('M4.5 5.5 C4.5 3.4 7 2.6 8.2 4.3 L29.4 30 C30.6 31.4 29.6 33 27.8 33 H7 C5.6 33 4.5 31.9 4.5 30.5 Z') +
+            iconClimber({ gap: 2.4, head: [24.2, 8.4], neck: [23.6, 11.6], hip: [23.8, 19.4],
+              arms: [[[23.6, 12.4], [19.6, 12.6], [13.6, 11.6]], [[23.6, 12.8], [20, 16.4], [16.4, 18]]],
+              legs: [[[23.8, 19.4], [22.2, 24], [20.4, 26]], [[23.8, 19.4], [27, 24.6], [26, 30.4]]] })),
+          // Tall wall that steps in partway down, climber high-stepping on the right
+          Step: iconSvg(
+            iconShape('M11 3 H21 C22.1 3 23 3.9 23 5 V16 C23 17.1 22.1 18 21 18 H18 V31 C18 32.1 17.1 33 16 33 H11 C9.9 33 9 32.1 9 31 V5 C9 3.9 9.9 3 11 3 Z') +
+            iconClimber({ gap: 2.4, head: [26.6, 10.4], neck: [25.6, 13.4], hip: [25, 20.6],
+              arms: [[[25.6, 14], [25.4, 9.6], [22.2, 6.6]], [[25.6, 14.2], [23.2, 15.8], [21.4, 14.6]]],
+              legs: [[[25, 20.6], [21.4, 18.6], [17.4, 21.2]], [[25, 20.6], [25.8, 26.6], [19.6, 30.6]]] })),
+          // Square block, climber pulling over the top with one arm up
+          Topout: iconSvg(
+            iconShape('M7 10 H29 C30.1 10 31 10.9 31 12 V31 C31 32.1 30.1 33 29 33 H7 C5.9 33 5 32.1 5 31 V12 C5 10.9 5.9 10 7 10 Z') +
+            iconClimber({ gap: 2.4, head: [16.4, 5.4], neck: [17, 8.6], hip: [17.4, 16.4],
+              arms: [[[17, 9.2], [21, 7.2], [24, 3.6]], [[17, 9.4], [13.4, 10.8], [11.4, 12.6]]],
+              legs: [[[17.4, 16.4], [13.6, 19.8], [15.6, 24.6]], [[17.4, 16.4], [21.6, 19.2], [22.4, 24]]] })),
+          // Square wall, climber spread across it, speed lines showing the sideways move
+          Traverse: iconSvg(
+            iconShape('M6 4 H30 C31.1 4 32 4.9 32 6 V30 C32 31.1 31.1 32 30 32 H6 C4.9 32 4 31.1 4 30 V6 C4 4.9 4.9 4 6 4 Z') +
+            iconClimber({ gap: 2.4, head: [20.4, 9.6], neck: [20.4, 12.8], hip: [20.8, 20],
+              arms: [[[20.4, 13.4], [24.6, 11.8], [27.6, 8.6]], [[20.4, 13.4], [16.4, 12.4], [13.4, 9]]],
+              legs: [[[20.8, 20], [24.4, 23.4], [26.6, 28]], [[20.8, 20], [17, 23.2], [15.2, 28]]] }) +
+            iconLine([[6.6, 15.2], [10.6, 15.2]], 1.8, ICON_INK) + iconLine([[6.6, 19], [12, 19]], 1.8, ICON_INK) + iconLine([[6.6, 22.8], [10.6, 22.8]], 1.8, ICON_INK)),
+          // Square block, climber flinging a big kick up off its top corner
+          Wild: iconSvg(
+            iconShape('M9 10 H29 C30.1 10 31 10.9 31 12 V31 C31 32.1 30.1 33 29 33 H9 C7.9 33 7 32.1 7 31 V12 C7 10.9 7.9 10 9 10 Z') +
+            iconClimber({ gap: 2.4, head: [11.6, 6.2], neck: [13.4, 9], hip: [19.4, 15.4],
+              arms: [[[13.4, 9.4], [9.6, 9.8], [7.2, 12.6]], [[13.6, 9.4], [16.4, 5.6], [19.6, 4]]],
+              legs: [[[19.4, 15.4], [24.6, 13], [30.6, 11.2]], [[19.4, 15.4], [19.6, 21.4], [17, 26.8]]] })),
+          // --- Movement & skills ---
+          // Big single-object pictograms, one idea each, in the same solid style as the walls.
+          // Two open hands, one higher than the other, with motion lines: letting go to catch
+          Dynamic: iconSvg(
+            iconHand({ x: 11, y: 24, rot: -8, s: 0.66 }) + iconHand({ x: 25.4, y: 18, rot: 8, s: 0.66 }) +
+            iconLine([[8.4, 27.6], [8.4, 31.6]], 2) + iconLine([[12.2, 27.8], [12.2, 33]], 2) +
+            iconLine([[23.8, 21.6], [23.8, 25.6]], 2) + iconLine([[27.6, 21.8], [27.6, 27]], 2)),
+          // Back of a hand, four fingers curled down onto a thin edge (a crimp)
+          Fingery: iconSvg(
+            iconShape('M10.4 3 H25.6 C27.5 3 29 4.5 29 6.4 V12.4 C29 13.5 28.1 14.4 27 14.4 H9 C7.9 14.4 7 13.5 7 12.4 V6.4 C7 4.5 8.5 3 10.4 3 Z') +
+            [10.4, 15.4, 20.6, 25.6].map(x => iconLine([[x, 12.4], [x, 21.4]], 4.4)).join('') +
+            `<path d="M7.6 14.4 H28.4 M8.6 17.6 H12.2 M13.6 17.6 H17.2 M18.8 17.6 H22.4 M23.8 17.6 H27.4" stroke="${ICON_INK}" stroke-width="1.3" stroke-linecap="round"/>` +
+            iconShape('M4.5 23.6 H31.5 C32.6 23.6 33.5 24.5 33.5 25.6 V26.6 C33.5 27.7 32.6 28.6 31.5 28.6 H4.5 C3.4 28.6 2.5 27.7 2.5 26.6 V25.6 C2.5 24.5 3.4 23.6 4.5 23.6 Z', 0.55)),          // A flexed arm: fist up, bicep bulging
+          Power: iconSvg(
+            iconLine([[31.5, 29.5], [13, 29.5]], 8.6) + iconLine([[10.8, 27], [12.6, 13]], 7) +
+            `<ellipse cx="21.6" cy="24.2" rx="7.2" ry="5.2" fill="currentColor"/>` +
+            `<circle cx="13.6" cy="9.4" r="5" fill="currentColor"/>` +
+            `<path d="M17 21.4 C19.4 19.8 23 19.6 25.6 21" stroke="${ICON_INK}" stroke-width="1.6" stroke-linecap="round" fill="none"/>`),
+          // An arm stretched all the way out to a far hold
+          Reachy: iconSvg(
+            iconLine([[5, 32], [17.6, 19.4]], 6.4) +
+            iconHand({ x: 18.6, y: 18.4, rot: 45, s: 0.6 }) +
+            iconShape('M27.6 3.4 C31 3.4 33 5.4 33 8 C33 9.6 32 10.4 30.4 10.4 H25.6 C24.2 10.4 23.4 9.4 23.8 8 C24.6 5.2 25.6 3.4 27.6 3.4 Z', 0.55)),
+          // A small climber reaching up next to a tall measuring line
+          'Short reach': iconSvg(
+            iconClimber({ head: [9.8, 15.4], neck: [10.4, 18.6], hip: [11, 25.4],
+              arms: [[[10.4, 19.2], [13.6, 16.4], [15.4, 13]], [[10.4, 19.4], [7.6, 21.6], [6.4, 24.2]]],
+              legs: [[[11, 25.4], [9.4, 28.8], [8.6, 32.6]], [[11, 25.4], [13, 28.8], [13, 32.6]]] }) +
+            `<line x1="25" y1="6.6" x2="25" y2="29.6" stroke="currentColor" stroke-width="2.2" stroke-dasharray="2.6 2.4"/>` +
+            iconLine([[21.4, 4], [28.6, 4]], 2.4) + iconLine([[21.4, 32.4], [28.6, 32.4]], 2.4)),
+          // A stopwatch, most of the way round: keeping going for a long time
+          Sustained: iconSvg(
+            `<rect x="15" y="2.4" width="6" height="3.6" rx="1.2" fill="currentColor"/>` +
+            iconLine([[27.4, 8.6], [29.6, 6.4]], 2.6) +
+            `<circle cx="18" cy="20" r="12.6" fill="currentColor"/>` +
+            `<path d="M18 20 V10.4 A9.6 9.6 0 1 1 8.4 20 Z" fill="${ICON_INK}" fill-opacity="0.35"/>` +
+            iconLine([[18, 20], [18, 12.4]], 2.2, ICON_INK) + iconLine([[18, 20], [11.4, 20]], 2.2, ICON_INK) +
+            `<circle cx="18" cy="20" r="2" fill="${ICON_INK}"/>`),          // A twisted body position: drop knee, flagged leg, with a little motion
+          Technical: iconSvg(
+            iconClimber({ head: [17.4, 8.4], neck: [17, 11.8], hip: [15.6, 19.4],
+              arms: [[[17, 12.4], [21, 9.8], [24.4, 6]], [[17, 12.8], [22, 15.4], [27, 13.8]]],
+              legs: [[[15.6, 19.4], [10.8, 21.6], [7.6, 26.2]], [[15.6, 19.4], [19, 24.8], [15.8, 30.6]]] }) +
+            iconLine([[21.6, 2.6], [23.4, 4.2]], 1.8) + iconLine([[26.4, 2.4], [26, 4.6]], 1.8) +
+            iconLine([[29.4, 11.4], [31.6, 10.2]], 1.8) + iconLine([[29.6, 15.6], [31.8, 16.6]], 1.8)),
+          // A block squeezed from both sides: big arrows pressing inwards
+          Compression: iconSvg(
+            iconShape('M15 6 H21 C22.7 6 24 7.3 24 9 V27 C24 28.7 22.7 30 21 30 H15 C13.3 30 12 28.7 12 27 V9 C12 7.3 13.3 6 15 6 Z') +
+            iconLine([[2.4, 18], [6.4, 18]], 3.2) + `<path d="M5.4 12.6 L10.6 18 L5.4 23.4 Z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>` +
+            iconLine([[33.6, 18], [29.6, 18]], 3.2) + `<path d="M30.6 12.6 L25.4 18 L30.6 23.4 Z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>`),
+          // Shaking out a pumped arm on a jug
+          Endurance: iconSvg(
+            iconDot(15.2, 3.8, 2.2, 0.55) +
+            iconClimber({ head: [18.6, 11], neck: [18.2, 14.2], hip: [18.2, 22.2],
+              arms: [[[18.2, 14.8], [16.2, 9.4], [15.2, 4.6]], [[18.2, 15.2], [22.2, 19], [23.4, 24]]],
+              legs: [[[18.2, 22.2], [15, 27.4], [15.2, 33]], [[18.2, 22.2], [21.6, 27.4], [21.2, 33]]] }) +
+            iconLine([[26.4, 21.4], [28.8, 20.4]], 1.8) + iconLine([[26.6, 24.6], [29.2, 24.6]], 1.8) + iconLine([[26, 27.8], [28.4, 29]], 1.8)),
+          // Pressing down over a ledge to stand on it
+          Mantle: iconSvg(
+            iconShape('M2.5 24 H33.5 V33.5 H2.5 Z') +
+            iconClimber({ head: [18, 5.6], neck: [18, 9], hip: [18, 17.4],
+              arms: [[[18, 9.8], [13, 14.4], [13, 22.6]], [[18, 9.8], [23, 14.4], [23, 22.6]]],
+              legs: [[[18, 17.4], [14, 19.6], [11.4, 22.6]], [[18, 17.4], [21.8, 19.4], [26.2, 22.6]]] })),
           // Anything the app doesn't recognise: a cluster of holds
-          Generic: `<svg viewBox="0 0 36 36" class="w-full h-full" fill="none"><circle cx="12" cy="24" r="6" fill="currentColor"/><circle cx="24" cy="12" r="4.8" fill="currentColor" opacity="0.75"/><circle cx="26" cy="26" r="3.4" fill="currentColor" opacity="0.55"/></svg>`
+          Generic: iconSvg(
+            iconDot(12, 24, 6) + iconDot(24, 12, 4.8, 0.75) + iconDot(26, 26, 3.4, 0.55))
         };
 
         const HOLD_COLORS = [
@@ -472,8 +719,105 @@
             .replace(/'/g, '&#39;');
         }
 
+        // -------------------------------------------------------------------
+        // CLIMBING-HOLD BACKGROUND SHAPES
+        // Each hold is a lumpy rounded blob with a bolt hole. Shapes come from a seeded
+        // random generator, so a given slide always gets the same arrangement.
+        // -------------------------------------------------------------------
+        function seededRandom(seedStr) {
+          let h = 1779033703 ^ String(seedStr).length;
+          for (const ch of String(seedStr)) {
+            h = Math.imul(h ^ ch.charCodeAt(0), 3432918353);
+            h = (h << 13) | (h >>> 19);
+          }
+          let a = h >>> 0;
+          return () => { // mulberry32
+            a = (a + 0x6D2B79F5) | 0;
+            let t = Math.imul(a ^ (a >>> 15), 1 | a);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+          };
+        }
+
+        // One hold in a 200×200 box: a smooth closed curve through 7 jittered points, plus a bolt hole
+        function makeHoldShape(rand) {
+          const n = 7, cx = 100, cy = 100;
+          const start = rand() * Math.PI * 2;
+          const pts = [];
+          for (let i = 0; i < n; i++) {
+            const a = start + (i / n) * Math.PI * 2 + (rand() - 0.5) * 0.35;
+            const r = 70 + rand() * 24;
+            pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * (0.82 + rand() * 0.18)]);
+          }
+          const P = i => pts[(i + n) % n];
+          const f = v => v.toFixed(1);
+          let d = `M${f(P(0)[0])},${f(P(0)[1])}`;
+          for (let i = 0; i < n; i++) { // Catmull-Rom → cubic Bézier keeps the outline smooth
+            const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
+            const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+            const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+            d += ` C${f(c1[0])},${f(c1[1])} ${f(c2[0])},${f(c2[1])} ${f(p2[0])},${f(p2[1])}`;
+          }
+          d += ' Z';
+          const bolt = { x: cx + (rand() - 0.5) * 40, y: cy + (rand() - 0.5) * 34, rx: 10 + rand() * 3, ry: 8 + rand() * 3 };
+          return { d, bolt };
+        }
+
+        // Where holds can sit (% of the screen): corners and edges, partly off-screen, clear of the content column
+        const HOLD_SLOTS = [
+          { x: 4, y: 13 }, { x: 96, y: 19 }, { x: -3, y: 50 }, { x: 103, y: 57 }, { x: 7, y: 90 }, { x: 94, y: 87 }
+        ];
+        // Hold colour per slide, following each slide's accent
+        const HOLD_TINTS = ['#38BDF8', '#2DD4BF', '#FF5E1A', '#A855F7', '#FACC15', '#F43F5E', '#FF5E1A', '#38BDF8', '#2DD4BF', '#A855F7'];
+
+        // 3–4 holds for a scene; the same scene key always gives the same holds
+        function planHolds(sceneKey, count = null) {
+          const rand = seededRandom(`holds:${sceneKey}`);
+          const slots = HOLD_SLOTS.map(s => ({ ...s, k: rand() })).sort((a, b) => a.k - b.k);
+          const n = count ?? (rand() < 0.5 ? 3 : 4);
+          return slots.slice(0, n).map(s => ({
+            x: s.x + (rand() - 0.5) * 8,
+            y: s.y + (rand() - 0.5) * 8,
+            scale: 0.55 + rand() * 0.6,
+            rot: Math.round((rand() - 0.5) * 60),
+            shape: makeHoldShape(rand)
+          }));
+        }
+
+        function holdSvg(shape, tint) {
+          const b = shape.bolt;
+          return `<svg viewBox="0 0 200 200" fill="none">` +
+            `<path d="${shape.d}" fill="${tint}" fill-opacity="0.17"/>` +
+            `<ellipse cx="${b.x.toFixed(1)}" cy="${b.y.toFixed(1)}" rx="${b.rx.toFixed(1)}" ry="${b.ry.toFixed(1)}" fill="#000" fill-opacity="0.4"/>` +
+            `</svg>`;
+        }
+
+        let currentHoldScene = null;
+        // Fill the shared background layer with the holds for a scene ('landing', 'slide-3', ...)
+        function renderHolds(sceneKey, tint) {
+          const layer = document.getElementById('hold-layer');
+          if (!layer) return;
+          currentHoldScene = { sceneKey, tint };
+          const base = Math.max(130, Math.min(320, Math.min(window.innerWidth, window.innerHeight) * 0.45));
+          layer.innerHTML = planHolds(sceneKey).map((h, i) => {
+            const size = Math.round(base * h.scale);
+            return `<div class="bg-hold" style="left:${h.x.toFixed(1)}%;top:${h.y.toFixed(1)}%;width:${size}px;height:${size}px;--rot:${h.rot}deg;--drift-dur:${(8 + i * 1.4).toFixed(1)}s">${holdSvg(h.shape, tint)}</div>`;
+          }).join('');
+          requestAnimationFrame(() => layer.querySelectorAll('.bg-hold').forEach(el => el.classList.add('is-in')));
+        }
+
+        // Keep hold sizes right when the window is resized or a phone rotates
+        let holdResizeTimer = null;
+        window.addEventListener('resize', () => {
+          clearTimeout(holdResizeTimer);
+          holdResizeTimer = setTimeout(() => {
+            if (currentHoldScene) renderHolds(currentHoldScene.sceneKey, currentHoldScene.tint);
+          }, 200);
+        });
+
         function resolveHoldIcon(tag) {
           const t = String(tag || '').toLowerCase();
+          if (t.includes('compress')) return HOLD_ICONS.Compression;
           if (t.includes('crimp')) return HOLD_ICONS.Crimp;
           if (t.includes('slop')) return HOLD_ICONS.Sloper;
           if (t.includes('pinch')) return HOLD_ICONS.Pinch;
@@ -481,36 +825,41 @@
           if (t.includes('side')) return HOLD_ICONS.Sidepull;
           if (t.includes('under')) return HOLD_ICONS.Undercling;
           if (t.includes('vol')) return HOLD_ICONS.Volume;
+          if (t.includes('crack')) return HOLD_ICONS.Crack;
+          if (t.includes('feature')) return HOLD_ICONS.Features;
           if (t.includes('dual')) return HOLD_ICONS['Dual-Tex'];
           return HOLD_ICONS.Jug;
         }
 
         function resolveStyleIcon(style) {
-          const s = String(style || '').toLowerCase();
+          const s = String(style || '').toLowerCase().replace(/_/g, ' ');
           const has = (...words) => words.some(w => s.includes(w));
           // Wall angles
           if (has('overhang', 'steep', 'prow')) return STYLE_ICONS.Overhang;
           if (has('roof', 'cave')) return STYLE_ICONS.Roof;
+          if (has('barrel', 'bulge')) return STYLE_ICONS.Barrel;
           if (has('slab', 'balance')) return STYLE_ICONS.Slab;
           if (has('arete', 'arête')) return STYLE_ICONS.Arete;
           if (has('groove', 'dihedral', 'corner')) return STYLE_ICONS.Groove;
           if (has('chimney', 'offwidth', 'off-width')) return STYLE_ICONS.Chimney;
           if (has('traverse')) return STYLE_ICONS.Traverse;
+          if (has('topout', 'top out', 'top-out')) return STYLE_ICONS.Topout;
           if (has('step', 'ledge')) return STYLE_ICONS.Step;
           if (has('vert')) return STYLE_ICONS.Vert;
+          if (has('wild', 'feature', 'funky')) return STYLE_ICONS.Wild;
           // Movement & skills
           if (has('compress')) return STYLE_ICONS.Compression;
+          if (has('short')) return STYLE_ICONS['Short reach'];
+          if (has('reach', 'span')) return STYLE_ICONS.Reachy;
           if (has('dyno', 'dynamic', 'jump', 'coord')) return STYLE_ICONS.Dynamic;
           if (has('finger', 'crimp')) return STYLE_ICONS.Fingery;
           if (has('sustain')) return STYLE_ICONS.Sustained;
           if (has('endur', 'pump')) return STYLE_ICONS.Endurance;
           if (has('power', 'campus')) return STYLE_ICONS.Power;
           if (has('tech', 'foot', 'heel', 'toe')) return STYLE_ICONS.Technical;
-          if (has('mantle', 'topout')) return STYLE_ICONS.Mantle;
-          if (has('wild', 'feature', 'funky')) return STYLE_ICONS.Wild;
+          if (has('mantle')) return STYLE_ICONS.Mantle;
           return STYLE_ICONS.Generic;
         }
-
         const FULL_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
         const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
         const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -574,6 +923,12 @@
             return 100 + parseInt(vMatch[1], 10) * 3 + (vMatch[2] ? 1 : 0);
           }
           if (g === 'VB') return 98;
+          // YDS sport grades (5.9, 5.11a, 5.12c): its own range so they sort among themselves
+          const yds = g.match(/^5\.(\d+)([ABCD])?([+-])?/);
+          if (yds) {
+            const letter = yds[2] ? 'ABCD'.indexOf(yds[2]) : 0;
+            return 200 + parseInt(yds[1], 10) * 5 + letter + (yds[3] === '+' ? 0.5 : yds[3] === '-' ? -0.5 : 0);
+          }
           const fMatch = g.match(/^(\d)([ABC])?(\+)?/);
           if (fMatch) {
             const num = parseInt(fMatch[1], 10);
@@ -583,6 +938,17 @@
             return num * 10 + letter + plus;
           }
           return 1;
+        }
+
+        // Which grading scale a grade belongs to. Grades are only compared within one scale:
+        // a V5 boulder, a 7a sport route and a 5.12c aren't "harder" than each other.
+        function gradeScale(gradeStr) {
+          const g = String(gradeStr || '').trim().toUpperCase();
+          if (!g) return null;
+          if (/^V(\d|B)/.test(g)) return 'V';
+          if (/^5\.\d/.test(g)) return 'YDS';
+          if (/^\d[ABC]?\+?/.test(g)) return 'FR'; // Font (boulder) and French (sport) look alike
+          return 'OTHER';
         }
 
         // Summary card: hardest send of the year, with when it was sent
@@ -762,13 +1128,14 @@
           const availableYears = Array.from(yearSet).sort((a, b) => b - a);
           const selectedYear = yearOverride || availableYears[0] || 2026;
 
+          // Keep only the chosen year (undated items are kept). Never fall back to every year:
+          // that would quietly mix years into one Wrapped.
           const filterByYear = (list) => {
             if (availableYears.length <= 1) return list;
-            const filtered = list.filter(item => {
+            return list.filter(item => {
               const d = extractTimestamp(item);
               return !d || d.getFullYear() === selectedYear;
             });
-            return filtered.length > 0 ? filtered : list;
           };
 
           const sessions = filterByYear(allSessions);
@@ -828,7 +1195,7 @@
             }
             const sObj = sessionMap.get(sKey) || null;
 
-            const gymName = String(attGym || sObj?.gym || 'Home Climbing Wall').trim();
+            const gymName = String(attGym || sObj?.gym || 'Unknown gym').trim();
 
             if (sObj) {
               if (d) sObj.attemptTimestamps.push(d);
@@ -892,6 +1259,7 @@
               if (!entry.isSent) {
                 entry.isSent = true;
                 entry.sendDate = d;
+                entry.sendSessionKey = sKey; // which session the first send happened in
                 // The battle ends at the first send; repeat ascents don't count
                 entry.attemptsToSend = entry.attempts;
                 entry.sessionsToSend = entry.sessionsSet.size;
@@ -924,7 +1292,7 @@
                 name,
                 grade,
                 weight: gradeSortWeight(grade),
-                gym: String(routeMeta?.gym_name || p.gym_name || 'Home Climbing Wall').trim(),
+                gym: String(routeMeta?.gym_name || p.gym_name || 'Unknown gym').trim(),
                 attempts: projectAttempts,
                 sessionsSet: new Set(['proj']),
                 isSent: extractBoolSend(p),
@@ -964,35 +1332,50 @@
 
           // Ordered Sessions & Slide 1 First Climb Timestamp + Hardest Climb in First Session
           const orderedSessions = Array.from(sessionMap.values()).sort((a, b) => (a.date ? a.date.getTime() : 0) - (b.date ? b.date.getTime() : 0));
-          const totalSessions = Math.max(1, orderedSessions.length);
-          const firstSession = orderedSessions[0] || { id: 's1', date: new Date(`${selectedYear}-01-04T18:15:00Z`), gym: 'Home Climbing Wall' };
+          // Sessions with a known date come first; real count only (no invented minimum)
+          const datedSessions = orderedSessions.filter(s => s.date);
+          const totalSessions = orderedSessions.length;
+          const firstSession = datedSessions[0] || orderedSessions[0] || null;
 
-          const firstAttemptObj = chronoAttempts[0];
-          const firstClimbDateObj = (firstAttemptObj && extractTimestamp(firstAttemptObj)) || firstSession.date || new Date(`${selectedYear}-01-04T18:15:00Z`);
-          const firstClimbDateStr = `${firstClimbDateObj.getDate()} ${FULL_MONTHS[firstClimbDateObj.getMonth()]}`;
-          const firstClimbTimeStr = `${String(firstClimbDateObj.getHours()).padStart(2, '0')}:${String(firstClimbDateObj.getMinutes()).padStart(2, '0')}`;
+          // First climb: the earliest attempt that has a timestamp; else the first session's date (no time).
+          // null when nothing in the export is dated, never a made-up date.
+          const firstTimedAttempt = chronoAttempts.find(a => extractTimestamp(a));
+          const firstClimbDateObj = firstTimedAttempt ? extractTimestamp(firstTimedAttempt) : (firstSession?.date || null);
+          const firstClimbHasTime = Boolean(firstTimedAttempt) || Boolean(firstSession && firstSession.hasTime !== false && firstSession.date);
+          const firstClimbDateStr = firstClimbDateObj ? `${firstClimbDateObj.getDate()} ${FULL_MONTHS[firstClimbDateObj.getMonth()]}` : null;
+          const firstClimbTimeStr = firstClimbDateObj && firstClimbHasTime
+            ? `${String(firstClimbDateObj.getHours()).padStart(2, '0')}:${String(firstClimbDateObj.getMinutes()).padStart(2, '0')}`
+            : '';
 
-          const firstSessionClimbs = uniqueClimbs.filter(c => c.sessionsSet.has(firstSession.id));
-          const firstSessionPool = firstSessionClimbs.length > 0 ? firstSessionClimbs : uniqueClimbs;
-          const firstSessionHardest = [...firstSessionPool].sort((a, b) => (b.isSent - a.isSent) || (b.weight - a.weight))[0] || {
-            name: 'Opening Problem',
-            grade: 'V3',
-            gym: firstSession.gym || 'Home Climbing Wall',
-            primaryHold: 'Jugs'
-          };
+          // Hardest climb actually SENT in session one (a route tried then but sent later doesn't count).
+          // null when nothing was sent in session one; never a made-up placeholder.
+          // Grading scale used for "hardest" comparisons: the one most of your sends are graded in
+          const scaleCounts = {};
+          sentClimbs.forEach(c => { const s = gradeScale(c.grade); if (s) scaleCounts[s] = (scaleCounts[s] || 0) + 1; });
+          const mainScale = Object.keys(scaleCounts).sort((a, b) => scaleCounts[b] - scaleCounts[a])[0] || null;
+          const inMainScale = c => !mainScale || gradeScale(c.grade) === mainScale;
+          const scaledSends = sentClimbs.filter(inMainScale);
+
+          const firstSessionSends = firstSession ? uniqueClimbs.filter(c => c.isSent && c.sendSessionKey === firstSession.id) : [];
+          // Prefer a session-one send in the main scale so slide 3 compares like with like
+          const firstSessionHardest = [...firstSessionSends].sort((a, b) =>
+            (inMainScale(b) - inMainScale(a)) || b.weight - a.weight
+          )[0] || null;
 
           // Slide 3: Hardest Climb of the Year
-          const yearHardestPool = sentClimbs.length > 0 ? sentClimbs : uniqueClimbs;
-          const yearHardest = [...yearHardestPool].sort((a, b) => b.weight - a.weight || b.attempts - a.attempts)[0] || {
-            name: 'Peak Project',
-            grade: 'V6',
-            gym: 'Home Climbing Wall',
-            sendDate: null
-          };
+          // Hardest SEND of the year (null when nothing was sent). Session one is part of the year,
+          // so this can never be lower than the session-one send.
+          // On a tie, prefer a climb sent after session one (so matching your session-one grade later
+          // shows as consistency), then the one that took more attempts.
+          const sentInFirst = c => (firstSession && c.sendSessionKey === firstSession.id ? 1 : 0);
+          const yearHardest = [...scaledSends].sort((a, b) =>
+            b.weight - a.weight || sentInFirst(a) - sentInFirst(b) || b.attempts - a.attempts
+          )[0] || null;
 
           // Slide 4: Top 5 Grades Sent
+          // Top grades come from the main grading scale only, so the list never mixes V-grades with sport grades
           const sentGradeMap = new Map();
-          sentClimbs.forEach(c => {
+          scaledSends.forEach(c => {
             const g = c.grade || 'Unrated';
             if (!sentGradeMap.has(g)) {
               sentGradeMap.set(g, { grade: g, weight: c.weight, count: 0, flashes: 0 });
@@ -1001,14 +1384,7 @@
             row.count += 1;
             if (c.isFlash) row.flashes += 1;
           });
-          // Fallback if 0 sends logged yet
-          if (sentGradeMap.size === 0) {
-            uniqueClimbs.forEach(c => {
-              const g = c.grade || 'Unrated';
-              if (!sentGradeMap.has(g)) sentGradeMap.set(g, { grade: g, weight: c.weight, count: 0, flashes: 0 });
-              sentGradeMap.get(g).count += 1;
-            });
-          }
+          // No sends: the list stays empty and slide 4 says so (attempted grades aren't sends)
           const top5Grades = Array.from(sentGradeMap.values())
             .sort((a, b) => b.weight - a.weight)
             .slice(0, 5);
@@ -1030,14 +1406,17 @@
             if (d) hourCounts[d.getHours()] += 1;
           });
 
+          // Peaks only when there's data for them; otherwise null (slides show an empty state)
+          const hasMonths = monthCounts.some(c => c > 0);
+          const hasTimes = hourCounts.some(c => c > 0);
           let peakMonthIdx = 0;
           monthCounts.forEach((cnt, idx) => { if (cnt > monthCounts[peakMonthIdx]) peakMonthIdx = idx; });
           let peakDayIdx = 0;
           dayCounts.forEach((cnt, idx) => { if (cnt > dayCounts[peakDayIdx]) peakDayIdx = idx; });
-          let peakHour = 18;
+          let peakHour = 0;
           hourCounts.forEach((cnt, idx) => { if (cnt > hourCounts[peakHour]) peakHour = idx; });
           const nextHour = (peakHour + 2) % 24;
-          const peakHourWindow = `${String(peakHour).padStart(2, '0')}:00 – ${String(nextHour).padStart(2, '0')}:00`;
+          const peakHourWindow = hasTimes ? `${String(peakHour).padStart(2, '0')}:00 – ${String(nextHour).padStart(2, '0')}:00` : null;
 
           // Slide 6: Longest Project Battle ("Your Year's Nemesis")
           // Only climbs you eventually SENT count: the nemesis is the one that took the most
@@ -1054,7 +1433,7 @@
           const nemesis = rawNemesis ? {
             name: rawNemesis.name,
             grade: rawNemesis.grade || '—',
-            gym: rawNemesis.gym || 'Home Climbing Wall',
+            gym: rawNemesis.gym || 'Unknown gym',
             attempts: rawNemesis.attempts,
             sessions: rawNemesis.sessions,
             isSent: true,
@@ -1064,36 +1443,22 @@
           } : null;
 
           // Slide 7: Top Five Hold Types
+          // Only real tags: fewer than five (or none) is fine; never padded with invented counts
           const topHolds = Array.from(holdClimbs.entries())
             .map(([name, set]) => ({ name, count: set.size }))
             .sort((a, b) => b.count - a.count);
-          const defaultHolds = ['Crimps', 'Slopers', 'Pinches', 'Jugs', 'Volumes'];
-          defaultHolds.forEach((dh, i) => {
-            if (topHolds.length < 5 && !topHolds.some(x => x.name.toLowerCase() === dh.toLowerCase())) {
-              topHolds.push({ name: dh, count: Math.max(1, Math.round(uniqueClimbs.length * (0.28 - i * 0.04))) });
-            }
-          });
           const top5Holds = topHolds.slice(0, 5);
 
           // Slide 8: Top Five Climb Styles
           const topStyles = Array.from(styleClimbs.entries())
             .map(([name, set]) => ({ name, count: set.size }))
             .sort((a, b) => b.count - a.count);
-          const defaultStyles = ['Overhang', 'Compression', 'Technical', 'Dynamic', 'Slab'];
-          defaultStyles.forEach((ds, i) => {
-            if (topStyles.length < 5 && !topStyles.some(x => x.name.toLowerCase() === ds.toLowerCase())) {
-              topStyles.push({ name: ds, count: Math.max(1, Math.round(uniqueClimbs.length * (0.3 - i * 0.04))) });
-            }
-          });
           const top5Styles = topStyles.slice(0, 5);
 
           // Slide 9: Gyms Visited & Top 3 Gyms
           const rankedGyms = Array.from(gymSessionIds.entries())
             .map(([name, sSet]) => ({ name, sessions: sSet.size }))
             .sort((a, b) => b.sessions - a.sessions);
-          if (rankedGyms.length === 0) {
-            rankedGyms.push({ name: 'Home Climbing Wall', sessions: totalSessions });
-          }
           const gymsVisitedCount = rankedGyms.length;
           const top3Gyms = rankedGyms.slice(0, 3);
 
@@ -1102,30 +1467,36 @@
             availableYears,
             firstClimbDateStr,
             firstClimbTimeStr,
-            firstSessionHardest: {
+            firstSessionHardest: firstSessionHardest ? {
+              key: firstSessionHardest.key,
+              scale: gradeScale(firstSessionHardest.grade),
               name: firstSessionHardest.name,
-              grade: firstSessionHardest.grade || 'V3',
-              gym: firstSessionHardest.gym || 'Home Climbing Wall',
+              grade: firstSessionHardest.grade || 'Unrated',
+              weight: firstSessionHardest.weight,
+              gym: firstSessionHardest.gym || 'Unknown gym',
               primaryHold: firstSessionHardest.primaryHold || 'Jugs'
-            },
+            } : null,
             totalSessions,
             totalAttempts,
             totalSends,
             totalFlashes,
             flashRatePct,
             sendEfficiencyPct,
-            yearHardest: {
+            yearHardest: yearHardest ? {
+              key: yearHardest.key,
+              scale: gradeScale(yearHardest.grade),
               name: yearHardest.name,
-              grade: yearHardest.grade || 'V6',
-              gym: yearHardest.gym || 'Home Climbing Wall',
+              grade: yearHardest.grade || 'Unrated',
+              weight: yearHardest.weight,
+              gym: yearHardest.gym || 'Unknown gym',
               sendDateStr: formatShortDate(yearHardest.sendDate)
-            },
+            } : null,
             top5Grades,
             monthCounts,
             peakMonthIdx,
-            peakMonthName: FULL_MONTHS[peakMonthIdx],
+            peakMonthName: hasMonths ? FULL_MONTHS[peakMonthIdx] : null,
             peakMonthSessions: monthCounts[peakMonthIdx],
-            favoriteDayName: DAY_NAMES[peakDayIdx],
+            favoriteDayName: hasMonths ? DAY_NAMES[peakDayIdx] : null,
             peakHourWindow,
             nemesis,
             top5Holds,
@@ -1146,7 +1517,8 @@
           autoPlay: false,
           slideDuration: 7500,
           slideElapsed: 0,
-          progressTick: null
+          progressTick: null,
+          isDemo: false // true while the built-in sample data is shown (labelled on the summary)
         };
 
         const els = {
@@ -1167,8 +1539,6 @@
           prevBtn: document.getElementById('prev-btn'),
           nextBtn: document.getElementById('next-btn'),
           nextBtnLabel: document.getElementById('next-btn-label'),
-          tapPrev: document.getElementById('tap-prev'),
-          tapNext: document.getElementById('tap-next'),
           shareStoryBtn: document.getElementById('share-story-btn'),
           auroraTop: document.getElementById('aurora-top'),
           auroraBottom: document.getElementById('aurora-bottom'),
@@ -1198,22 +1568,6 @@
           toastTimer = setTimeout(() => {
             els.toastBox.classList.add('opacity-0', 'translate-y-3');
           }, 2400);
-        }
-
-        function copyTextFallback(text) {
-          try {
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand('copy');
-            document.body.removeChild(ta);
-            showToast('Wrapped summary copied!');
-          } catch (e) {
-            showToast('Could not copy text');
-          }
         }
 
         function buildProgressBars() {
@@ -1246,6 +1600,7 @@
 
         function animateValue(el, start, end, duration = 900) {
           if (!el) return;
+          el.dataset.final = Math.round(end).toLocaleString(); // sharing snaps counters to this
           const startTime = performance.now();
           const tick = (now) => {
             const progress = Math.min(1, (now - startTime) / duration);
@@ -1264,8 +1619,8 @@
             const dateEl = document.getElementById('odometer-date');
             const timeEl = document.getElementById('odometer-time');
             setTimeout(() => {
-              if (dateEl) dateEl.textContent = m.firstClimbDateStr;
-              if (timeEl) timeEl.textContent = m.firstClimbTimeStr;
+              if (dateEl) dateEl.textContent = m.firstClimbDateStr || 'No dates found';
+              if (timeEl) timeEl.textContent = m.firstClimbTimeStr || '';
             }, 320);
           } else if (idx === 1) {
             animateValue(document.getElementById('sessions-counter'), 0, m.totalSessions, 850);
@@ -1295,69 +1650,194 @@
                 bar.style.width = bar.getAttribute('data-rank-bar') + '%';
               }, 120 + i * 90);
             });
-          } else if (idx === 9) {
-            const card = document.getElementById('wrapped-poster-card');
-            if (card) {
-              card.addEventListener('mousemove', (e) => {
-                const rect = card.getBoundingClientRect();
-                const x = (e.clientX - rect.left) / rect.width - 0.5;
-                const y = (e.clientY - rect.top) / rect.height - 0.5;
-                card.style.transform = `rotateY(${x * 10}deg) rotateX(${-y * 10}deg)`;
-              });
-              card.addEventListener('mouseleave', () => {
-                card.style.transform = 'rotateY(0deg) rotateX(0deg)';
-              });
-            }
           }
         }
 
-        // Turns one of the app's inline SVG icons into an <img> the canvas can draw, in a given colour
-        function svgIconToImage(svg, color, size = 96) {
-          return new Promise(resolve => {
-            const markup = String(svg || '')
-              .replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" `)
-              .replace(/currentColor/g, color);
-            const img = new Image();
-            img.onload = () => resolve(img);
-            img.onerror = () => resolve(null); // icon is decoration: draw without it rather than fail
-            img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(markup);
-          });
+        let posterBusy = false; // true while a share image is being made (ignores double taps)
+        // Hand a finished canvas to the user. Phones get the share sheet (with "Save Image");
+        // everything else downloads a real file. A data: URL link is avoided: iOS Safari and
+        // in-app browsers ignore it.
+        async function saveCanvasImage(canvas, fileName, title) {
+          const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+          if (!blob) throw new Error('Could not create the image.');
+          const file = new File([blob], fileName, { type: 'image/png' });
+
+          const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+          if (isTouch && navigator.canShare && navigator.canShare({ files: [file] })) {
+            try {
+              await navigator.share({ files: [file], title });
+              showToast('Image ready to save or share');
+              return;
+            } catch (err) {
+              if (err && err.name === 'AbortError') return; // user closed the share sheet
+              // anything else: fall through to a normal download
+            }
+          }
+
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = fileName;
+          link.rel = 'noopener';
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          showToast('PNG saved to your downloads');
         }
 
-        // Draws the summary poster (1080×1350, Instagram portrait) to the hidden canvas.
-        // Mirrors the on-screen summary card: effort hero, then four equal tiles.
-        async function drawPoster(m) {
-          const W = 1080, H = 1350, PAD = 80;
+        // ---- Sharing a slide: capture what's on screen and frame it as a story image ----
+        const SLIDE_SLUGS = ['first-climb', 'totals', 'level-up', 'top-grades', 'rhythm', 'nemesis', 'top-holds', 'top-styles', 'gyms', 'summary'];
+
+        // html-to-image turns the slide's HTML into an image by letting the browser draw it
+        // (so text and fonts come out exactly as on screen). Loaded the first time someone shares.
+        let htmlToImagePromise = null;
+        function loadHtmlToImage() {
+          if (window.htmlToImage) return Promise.resolve(window.htmlToImage);
+          if (!htmlToImagePromise) {
+            htmlToImagePromise = new Promise((resolve, reject) => {
+              const s = document.createElement('script');
+              s.src = 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js';
+              s.onload = () => (window.htmlToImage ? resolve(window.htmlToImage) : reject(new Error('Image tool failed to load.')));
+              s.onerror = () => { htmlToImagePromise = null; reject(new Error('Image tool failed to load. Check your internet connection.')); };
+              document.head.appendChild(s);
+            });
+          }
+          return htmlToImagePromise;
+        }
+
+        // The slide image is drawn as an SVG, which can't fetch fonts itself, and html-to-image isn't
+        // allowed to read the Google Fonts stylesheet. So fetch the fonts once (Google Fonts allows
+        // this), embed them as data URLs, and hand that CSS over. Latin subset only, to keep it small.
+        let fontCssPromise = null;
+        function getEmbeddedFontCSS() {
+          if (!fontCssPromise) {
+            fontCssPromise = (async () => {
+              const link = [...document.querySelectorAll('link[rel="stylesheet"]')].find(l => l.href.includes('fonts.googleapis.com'));
+              if (!link) return '';
+              const css = await (await fetch(link.href)).text();
+              const blocks = css.split('/*')
+                .filter(b => /^\s*latin \*\//.test(b))
+                .map(b => b.replace(/^\s*latin \*\//, ''));
+              const dataUrls = new Map(); // the same font file is listed once per weight
+              const toDataUrl = async url => {
+                if (!dataUrls.has(url)) {
+                  dataUrls.set(url, (async () => {
+                    const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
+                    let bin = '';
+                    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+                    return `data:font/woff2;base64,${btoa(bin)}`;
+                  })());
+                }
+                return dataUrls.get(url);
+              };
+              const out = await Promise.all(blocks.map(async block => {
+                const m = block.match(/url\((https:[^)]+)\)/);
+                return m ? block.replace(m[1], await toDataUrl(m[1])) : '';
+              }));
+              return out.join('\n');
+            })().catch(() => { fontCssPromise = null; return ''; }); // offline: fall back to system fonts
+          }
+          return fontCssPromise;
+        }
+
+        const hexToRgba = (hex, a) => {
+          const n = parseInt(hex.replace('#', ''), 16);
+          return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+        };
+
+        // Draws slide idx as a 1080×1920 (phone story) image: background glow + holds,
+        // a small header, the captured slide content in the middle, and the disclaimer.
+        // With transparent: true it instead makes an overlay for videos: no background, glow or
+        // holds, cropped to the content, with a soft shadow so the text reads over any footage.
+        async function drawSlideImage(idx, { transparent = false } = {}) {
+          const m = state.metrics;
+          // Let entrance animations, count-ups and filling bars finish (the longest take ~1.2s)
+          const settle = 1500 - (performance.now() - (state.slideRenderedAt || 0));
+          if (settle > 0) await new Promise(r => setTimeout(r, settle));
+
+          const content = els.slideViewport.firstElementChild;
+          if (!content) throw new Error('Nothing to capture on this slide.');
+          const [lib, fontEmbedCSS] = await Promise.all([loadHtmlToImage(), getEmbeddedFontCSS()]);
+          try { await document.fonts.ready; } catch (e) { /* system fonts will do */ }
+
+          // Snap everything to its finished state, in case the browser slowed the animations
+          // (phones and background tabs throttle them): final counter values, full bars, revealed boxes.
+          content.querySelectorAll('[data-final]').forEach(el => { el.textContent = el.dataset.final; });
+          content.querySelectorAll('[data-grade-bar]').forEach(el => { el.style.width = el.getAttribute('data-grade-bar') + '%'; });
+          content.querySelectorAll('[data-rank-bar]').forEach(el => { el.style.width = el.getAttribute('data-rank-bar') + '%'; });
+          content.querySelectorAll('.opacity-0').forEach(el => el.classList.remove('opacity-0', 'scale-90', 'translate-y-3', 'translate-y-4'));
+          if (idx === 0) {
+            const d = document.getElementById('odometer-date'), t = document.getElementById('odometer-time');
+            if (d) d.textContent = m.firstClimbDateStr || 'No dates found';
+            if (t) t.textContent = m.firstClimbTimeStr || '';
+          }
+
+          const W = 1080, H = 1920, PAD = 80;
+          const tint = HOLD_TINTS[idx % HOLD_TINTS.length];
+          document.documentElement.classList.add('capturing'); // no animations/transitions mid-capture
+          if (transparent) document.documentElement.classList.add('capturing-overlay');
+          let shot;
+          try {
+            shot = await lib.toCanvas(content, {
+              pixelRatio: (W - PAD * 2) / Math.max(1, content.offsetWidth),
+              cacheBust: false,
+              fontEmbedCSS // our own embedded fonts (stops html-to-image trying to read Google's stylesheet)
+            });
+          } finally {
+            document.documentElement.classList.remove('capturing', 'capturing-overlay');
+          }
+
           const canvas = els.posterCanvas;
+          const BODY = 'Inter, system-ui, sans-serif';
+
+          if (transparent) {
+            // Overlay: just the slide, a small title above and the disclaimer below, on a clear background
+            const contentW = W - PAD * 2;
+            const fitO = Math.min(1, contentW / shot.width);
+            const dw = shot.width * fitO, dh = shot.height * fitO;
+            const HEAD = 120, FOOT = 110;
+            canvas.width = W;
+            canvas.height = Math.round(HEAD + dh + FOOT);
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            // A dark halo behind everything keeps text readable on bright footage: a wide soft
+            // shadow drawn first, then a tight one so even small text gets a clear edge
+            const halo = document.createElement('canvas');
+            halo.width = canvas.width;
+            halo.height = canvas.height;
+            const hctx = halo.getContext('2d');
+            hctx.fillStyle = '#FACC15';
+            hctx.font = `700 28px ${BODY}`;
+            if ('letterSpacing' in hctx) hctx.letterSpacing = '3px';
+            hctx.fillText(`GRIPTONITE WRAPPED · ${m.year}${state.isDemo ? ' · DEMO DATA' : ''}`, PAD, 70);
+            if ('letterSpacing' in hctx) hctx.letterSpacing = '0px';
+            hctx.drawImage(shot, (W - dw) / 2, HEAD, dw, dh);
+            hctx.fillStyle = '#ffffff';
+            hctx.font = `500 24px ${BODY}`;
+            hctx.textAlign = 'center';
+            hctx.fillText('Unofficial fan project · not affiliated with Griptonite', W / 2, HEAD + dh + 70);
+            // Shadows only (the image itself is drawn far off-canvas, its shadow shifted back on),
+            // so the content is then drawn exactly once on top at its true opacity
+            const OFF = canvas.width + 200;
+            for (const [blur, alpha] of [[26, 0.55], [6, 0.75]]) {
+              ctx.shadowColor = `rgba(0, 0, 0, ${alpha})`;
+              ctx.shadowBlur = blur;
+              ctx.shadowOffsetX = OFF;
+              ctx.drawImage(halo, -OFF, 0);
+            }
+            ctx.shadowColor = 'transparent';
+            ctx.shadowBlur = 0;
+            ctx.shadowOffsetX = 0;
+            ctx.drawImage(halo, 0, 0);
+            return canvas;
+          }
+
           canvas.width = W;
           canvas.height = H;
           const ctx = canvas.getContext('2d');
 
-          // Use the same fonts as the app (loaded from Google Fonts); fall back quietly if offline
-          const DISPLAY = '"Space Grotesk", system-ui, sans-serif';
-          const BODY = 'Inter, system-ui, sans-serif';
-          try {
-            await Promise.all([
-              document.fonts.load(`800 64px "Space Grotesk"`),
-              document.fonts.load(`700 64px "Space Grotesk"`),
-              document.fonts.load(`600 28px Inter`),
-              document.fonts.load(`700 28px Inter`)
-            ]);
-          } catch (e) { /* system fonts will do */ }
-          const font = (weight, size, family = DISPLAY) => `${weight} ${size}px ${family}`;
-          const setSpacing = px => { if ('letterSpacing' in ctx) ctx.letterSpacing = `${px}px`; };
-
-          const best = bestGrade(m);
-          const plural = (n, word) => `${n} ${n === 1 ? word : word + 's'}`;
-          const gym = m.top3Gyms[0];
-          const holdName = m.top5Holds[0]?.name || '—';
-          const styleName = m.top5Styles[0]?.name || '—';
-          const [holdImg, styleImg] = await Promise.all([
-            svgIconToImage(resolveHoldIcon(holdName), '#A855F7'),
-            svgIconToImage(resolveStyleIcon(styleName), '#A855F7')
-          ]);
-
-          // Background: dark base with soft colour glows (no hard-edged band)
+          // Background: dark, with this slide's colour glowing in from top and bottom
           ctx.fillStyle = '#121212';
           ctx.fillRect(0, 0, W, H);
           const glow = (x, y, r, color) => {
@@ -1367,201 +1847,81 @@
             ctx.fillStyle = g;
             ctx.fillRect(0, 0, W, H);
           };
-          glow(120, 60, 620, 'rgba(56, 189, 248, 0.28)');
-          glow(980, 120, 560, 'rgba(168, 85, 247, 0.22)');
-          glow(1000, 1320, 640, 'rgba(255, 94, 26, 0.22)');
+          glow(160, 80, 760, hexToRgba(tint, 0.30));
+          glow(940, 1860, 760, hexToRgba(tint, 0.24));
 
-          // Text that shrinks to fit, then wraps onto two lines if it still won't fit
-          const fitText = (text, maxW, maxSize, minSize, weight = 800) => {
-            const fits = (s, str) => { ctx.font = font(weight, s); return ctx.measureText(str).width <= maxW; };
-            for (let s = maxSize; s >= minSize; s -= 2) if (fits(s, text)) return { size: s, lines: [text] };
-            const words = String(text).split(' ');
-            for (let s = maxSize; s >= minSize - 10; s -= 2) {
-              for (let i = Math.ceil(words.length / 2); i < words.length; i++) {
-                const a = words.slice(0, i).join(' '), b = words.slice(i).join(' ');
-                if (fits(s, a) && fits(s, b)) return { size: s, lines: [a, b] };
-              }
-            }
-            return { size: minSize - 10, lines: [text] };
-          };
-
-          const roundBox = (x, y, w, h, r, fill, stroke) => {
+          // The same holds as on screen for this slide
+          planHolds(`slide-${idx}`).forEach(h => {
+            const size = 440 * h.scale;
+            ctx.save();
+            ctx.translate((h.x / 100) * W, (h.y / 100) * H);
+            ctx.rotate((h.rot * Math.PI) / 180);
+            ctx.scale(size / 200, size / 200);
+            ctx.translate(-100, -100);
+            ctx.fillStyle = hexToRgba(tint, 0.2);
+            ctx.fill(new Path2D(h.shape.d));
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
             ctx.beginPath();
-            ctx.roundRect(x, y, w, h, r);
-            ctx.fillStyle = fill;
+            ctx.ellipse(h.shape.bolt.x, h.shape.bolt.y, h.shape.bolt.rx, h.shape.bolt.ry, 0, 0, Math.PI * 2);
             ctx.fill();
-            if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke(); }
-          };
+            ctx.restore();
+          });
 
-          const label = (text, x, y, color = '#94A3B8', size = 22) => {
-            ctx.fillStyle = color;
-            ctx.font = font(700, size, BODY);
-            setSpacing(2);
-            ctx.fillText(text.toUpperCase(), x, y);
-            setSpacing(0);
-          };
-
-          // ---- Header ----
-          label('Griptonite Wrapped', PAD, 112, '#FACC15', 26);
-          // Year pill, top right
-          ctx.font = font(800, 30);
-          const yearW = ctx.measureText(String(m.year)).width + 40;
-          roundBox(W - PAD - yearW, 78, yearW, 50, 25, 'rgba(255,255,255,0.10)');
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fillText(String(m.year), W - PAD - yearW + 20, 114);
-          // "Your Climbs 2026"
-          ctx.font = font(800, 76);
-          ctx.fillStyle = '#FFFFFF';
-          const titleA = 'Your Climbs ';
-          ctx.fillText(titleA, PAD, 210);
-          ctx.fillStyle = '#38BDF8';
-          ctx.fillText(String(m.year), PAD + ctx.measureText(titleA).width, 210);
-
-          // ---- Hero: sessions | sends ----
-          const heroY = 250, heroH = 330;
-          const heroGrad = ctx.createLinearGradient(PAD, heroY, W - PAD, heroY + heroH);
-          heroGrad.addColorStop(0, 'rgba(45, 212, 191, 0.22)');
-          heroGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.15)');
-          heroGrad.addColorStop(1, 'rgba(168, 85, 247, 0.16)');
-          roundBox(PAD, heroY, W - PAD * 2, heroH, 36, heroGrad, 'rgba(56, 189, 248, 0.40)');
-          ctx.fillStyle = 'rgba(255,255,255,0.15)';
-          ctx.fillRect(W / 2 - 1, heroY + 40, 2, heroH - 80);
-          const heroStat = (x, value, text, color, sub) => {
-            const fit = fitText(String(value), 360, 170, 90);
-            ctx.fillStyle = color;
-            ctx.font = font(800, fit.size);
-            ctx.fillText(String(value), x, heroY + 185);
-            label(text, x, heroY + 245, '#E2E8F0', 28);
-            if (sub) { ctx.fillStyle = '#94A3B8'; ctx.font = font(500, 28, BODY); ctx.fillText(sub, x, heroY + 288); }
-          };
-          heroStat(PAD + 44, m.totalSessions, m.totalSessions === 1 ? 'Session' : 'Sessions', '#2DD4BF');
-          heroStat(W / 2 + 44, m.totalSends, m.totalSends === 1 ? 'Send' : 'Sends', '#38BDF8', `from ${plural(m.totalAttempts, 'attempt')}`);
-
-          // ---- Four equal tiles ----
-          const tileW = (W - PAD * 2 - 30) / 2, tileH = 320;
-          const col = [PAD, PAD + tileW + 30];
-          const row = [610, 960];
-          const tile = (x, y, text) => {
-            roundBox(x, y, tileW, tileH, 32, 'rgba(255,255,255,0.07)', 'rgba(255,255,255,0.10)');
-            label(text, x + 36, y + 58);
-          };
-          const subLine = (text, x, y, color = '#CBD5E1') => {
-            ctx.fillStyle = color;
-            ctx.font = font(600, 30, BODY);
-            ctx.fillText(text, x, y);
-          };
-
-          // Best grade: big grade, "SENT / date" beside it
-          {
-            const x = col[0], y = row[0];
-            tile(x, y, 'Best Grade');
-            const fit = fitText(best.grade, tileW - 72 - 150, 140, 70);
-            ctx.fillStyle = '#FACC15';
-            ctx.font = font(800, fit.size);
-            const base = y + 230;
-            ctx.fillText(best.grade, x + 36, base);
-            const sideX = x + 36 + ctx.measureText(best.grade).width + 26;
-            if (best.dated) {
-              label('Sent', sideX, base - 48, '#94A3B8', 22);
-              ctx.fillStyle = '#E2E8F0';
-              ctx.font = font(600, 32, BODY);
-              ctx.fillText(best.date, sideX, base - 6);
-            } else if (best.name) {
-              const nameFit = fitText(best.name, x + tileW - 36 - sideX, 30, 22, 600);
-              ctx.fillStyle = '#E2E8F0';
-              ctx.font = font(600, nameFit.size);
-              nameFit.lines.forEach((l, i) => ctx.fillText(l, sideX, base - 6 - (nameFit.lines.length - 1 - i) * (nameFit.size + 4)));
-            }
+          // Header
+          ctx.fillStyle = '#FACC15';
+          ctx.font = `700 28px ${BODY}`;
+          if ('letterSpacing' in ctx) ctx.letterSpacing = '3px';
+          ctx.fillText(`GRIPTONITE WRAPPED · ${m.year}`, PAD, 150);
+          if (state.isDemo) {
+            ctx.font = `800 22px ${BODY}`;
+            const demoW = ctx.measureText('DEMO DATA').width + 40;
+            const dx = W - PAD - demoW;
+            ctx.beginPath();
+            ctx.roundRect(dx, 112, demoW, 50, 25);
+            ctx.fillStyle = 'rgba(244, 63, 94, 0.22)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(244, 63, 94, 0.7)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = '#FDA4AF';
+            ctx.fillText('DEMO DATA', dx + 20, 145);
           }
+          if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
 
-          // #1 hold & style: icon + name, twice
-          {
-            const x = col[1], y = row[0];
-            tile(x, y, '#1 Hold & Style');
-            const iconSize = 56;
-            [[holdImg, holdName, y + 150], [styleImg, styleName, y + 245]].forEach(([img, name, cy]) => {
-              if (img) ctx.drawImage(img, x + 36, cy - iconSize / 2 - 10, iconSize, iconSize);
-              const textX = x + 36 + iconSize + 20;
-              const fit = fitText(name, x + tileW - 36 - textX, 52, 32);
-              ctx.fillStyle = '#A855F7';
-              ctx.font = font(800, fit.size);
-              ctx.fillText(fit.lines.join(' '), textX, cy + fit.size * 0.35 - 10);
-            });
-          }
+          // The slide itself, centred in the space between header and footer
+          const top = 220, bottom = H - 150;
+          const fit = Math.min(1, (W - PAD * 2) / shot.width, (bottom - top) / shot.height);
+          const dw = shot.width * fit, dh = shot.height * fit;
+          ctx.drawImage(shot, (W - dw) / 2, top + (bottom - top - dh) / 2, dw, dh);
 
-          // Peak month
-          {
-            const x = col[0], y = row[1];
-            tile(x, y, 'Peak Month');
-            const fit = fitText(m.peakMonthName, tileW - 72, 84, 48);
-            ctx.fillStyle = '#FF8A50';
-            ctx.font = font(800, fit.size);
-            ctx.fillText(m.peakMonthName, x + 36, y + 175);
-            subLine(plural(m.peakMonthSessions, 'session'), x + 36, y + tileH - 48);
-          }
-
-          // #1 gym: name wraps onto two lines if long
-          {
-            const x = col[1], y = row[1];
-            tile(x, y, '#1 Gym');
-            const name = gym?.name || 'Home Climbing Wall';
-            const fit = fitText(name, tileW - 72, 60, 40);
-            ctx.fillStyle = '#2DD4BF';
-            ctx.font = font(800, fit.size);
-            const first = y + 100 + Math.round(fit.size * 0.74);
-            fit.lines.forEach((l, i) => ctx.fillText(l, x + 36, first + i * (fit.size + 8)));
-            subLine(plural(gym?.sessions ?? 0, 'session'), x + 36, y + tileH - 48);
-          }
-
-          // Footer disclaimer: the image gets shared on its own, so it carries the note too
+          // Footer disclaimer
           ctx.fillStyle = '#64748B';
-          ctx.font = font(500, 22, BODY);
+          ctx.font = `500 24px ${BODY}`;
           ctx.textAlign = 'center';
-          ctx.fillText('Unofficial fan project · not affiliated with Griptonite', W / 2, H - 28);
+          ctx.fillText('Unofficial fan project · not affiliated with Griptonite', W / 2, H - 70);
           ctx.textAlign = 'left';
-
           return canvas;
         }
 
-        let posterBusy = false;
-        // Save the poster. Phones get the share sheet (with "Save Image"); everything else
-        // downloads a real file. A data: URL link is avoided: iOS Safari and in-app browsers ignore it.
-        async function generatePosterPNG() {
+        // The share button: shares whichever slide is on screen
+        async function shareCurrentSlide(transparent = false) {
           const m = state.metrics;
           if (!m || posterBusy) return;
+          const idx = state.currentSlide;
+          // Stop auto-advance so the slide can't change mid-capture
+          if (state.autoPlay) { state.autoPlay = false; updateAutoIcon(); resetAutoTimer(); }
+          // Every slide, the summary included, is shared as a framed capture of what's on screen,
+          // so the shared image always matches the slide's styling.
+
           posterBusy = true;
+          showToast('Creating image…');
           try {
-            const canvas = await drawPoster(m);
-            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-            if (!blob) throw new Error('Could not create the image.');
-            const fileName = `griptonite-wrapped-${m.year}.png`;
-            const file = new File([blob], fileName, { type: 'image/png' });
-
-            const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-            if (isTouch && navigator.canShare && navigator.canShare({ files: [file] })) {
-              try {
-                await navigator.share({ files: [file], title: `Griptonite Wrapped ${m.year}` });
-                showToast('Image ready to save or share');
-                return;
-              } catch (err) {
-                if (err && err.name === 'AbortError') return; // user closed the share sheet
-                // anything else: fall through to a normal download
-              }
-            }
-
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = fileName;
-            link.rel = 'noopener';
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 4000);
-            showToast('PNG saved to your downloads');
+            const canvas = await drawSlideImage(idx, { transparent });
+            const slug = SLIDE_SLUGS[idx] || `slide-${idx + 1}`;
+            await saveCanvasImage(canvas, `griptonite-wrapped-${m.year}-${String(idx + 1).padStart(2, '0')}-${slug}${transparent ? '-overlay' : ''}.png`, `Griptonite Wrapped ${m.year}`);
           } catch (err) {
-            console.error('Poster export failed:', err);
-            showToast("Couldn't create the image. Please try again.");
+            console.error('Slide export failed:', err);
+            showToast(err && /internet|load/i.test(err.message) ? err.message : "Couldn't create the image. Please try again.");
           } finally {
             posterBusy = false;
           }
@@ -1577,6 +1937,8 @@
           const pair = SLIDE_AURORAS[idx % SLIDE_AURORAS.length];
           els.auroraTop.style.background = pair[0];
           els.auroraBottom.style.background = pair[1];
+          renderHolds(`slide-${idx}`, HOLD_TINTS[idx % HOLD_TINTS.length]);
+          state.slideRenderedAt = performance.now(); // sharing waits for this slide's animations to finish
 
           let html = '';
 
@@ -1588,11 +1950,11 @@
             html = `
               <div class="text-center anim-pop">
                 <p class="text-sm sm:text-base uppercase tracking-widest font-bold text-[#38BDF8] mb-2">
-                  Let's start at the beginning
+                  Where it started
                 </p>
 
                 <div class="my-5">
-                  <div class="text-xs sm:text-sm uppercase tracking-widest font-semibold text-slate-300">First Climb Logged</div>
+                  <div class="text-xs sm:text-sm uppercase tracking-widest font-semibold text-slate-300">Your first climb of ${m.year}</div>
                   <div id="odometer-date" class="font-display text-5xl sm:text-6xl font-extrabold tracking-tight text-white mt-1">
                     1 January
                   </div>
@@ -1605,143 +1967,142 @@
           }
 
           // -----------------------------------------------------------------
-          // SLIDE 2: Total Number of Sessions + Total Attempts & Sends
+          // SLIDE 2: Totals: big numbers straight on the background, one per row
           // -----------------------------------------------------------------
           else if (idx === 1) {
+            const statRow = (id, value, word, color, i) => `
+              <div class="flex items-baseline gap-4 py-3 border-b border-white/10 last:border-b-0 anim-slide-up" style="animation-delay: ${0.08 + i * 0.1}s">
+                <div id="${id}" class="font-display text-6xl sm:text-7xl font-extrabold leading-none tabular-nums" style="color: ${color}">0</div>
+                <div class="font-display text-xl sm:text-2xl font-bold text-white">${word}</div>
+              </div>`;
             html = `
-              <div class="text-center anim-pop">
+              <div class="anim-pop">
                 <p class="text-xs uppercase tracking-widest font-bold text-[#2DD4BF] mb-2">
-                  Your ${m.year} Volume
+                  ${m.year} in numbers
                 </p>
-                <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mb-5">
-                  Every session & burn counted
+                <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-white mb-3">
+                  ${m.totalSessions >= 10 ? 'You kept showing up.' : 'Every session counts.'}
                 </h2>
-
-                <!-- Total Sessions Hero Card -->
-                <div class="rounded-3xl bg-gradient-to-br from-[#2DD4BF]/25 via-[#38BDF8]/15 to-[#A855F7]/20 border border-[#2DD4BF]/45 p-6 mb-4 shadow-2xl">
-                  <div class="text-xs uppercase tracking-widest font-bold text-[#2DD4BF] mb-1">
-                    Total Sessions
-                  </div>
-                  <div id="sessions-counter" class="font-display text-6xl sm:text-7xl font-extrabold text-white leading-none">
-                    0
-                  </div>
-                  <div class="text-xs text-slate-300 mt-2">
-                    chalked-up visits in ${m.year}
-                  </div>
-                </div>
-
-                <!-- Total Attempts & Total Sends -->
-                <div class="grid grid-cols-2 gap-3 mb-4">
-                  <div class="rounded-3xl bg-white/[0.07] border border-white/15 p-5">
-                    <div class="text-[11px] uppercase tracking-widest font-bold text-[#FF5E1A] mb-1">
-                      Total Attempts
-                    </div>
-                    <div id="attempts-counter" class="font-display text-4xl sm:text-5xl font-extrabold text-white">
-                      0
-                    </div>
-                    <div class="text-xs text-slate-400 mt-1">burns logged</div>
-                  </div>
-
-                  <div class="rounded-3xl bg-white/[0.07] border border-white/15 p-5">
-                    <div class="text-[11px] uppercase tracking-widest font-bold text-[#FACC15] mb-1">
-                      Total Sends
-                    </div>
-                    <div id="sends-counter" class="font-display text-4xl sm:text-5xl font-extrabold text-white">
-                      0
-                    </div>
-                    <div class="text-xs text-slate-400 mt-1">unique tops</div>
-                  </div>
-                </div>
-
-                <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs text-slate-200">
-                  <span class="font-bold text-[#38BDF8]">${m.sendEfficiencyPct}%</span> send-to-attempt conversion
-                </div>
+                ${statRow('sessions-counter', m.totalSessions, m.totalSessions === 1 ? 'session' : 'sessions', '#2DD4BF', 0)}
+                ${statRow('attempts-counter', m.totalAttempts, m.totalAttempts === 1 ? 'attempt' : 'attempts', '#FF8A50', 1)}
+                ${statRow('sends-counter', m.totalSends, m.totalSends === 1 ? 'unique send' : 'unique sends', '#FACC15', 2)}
+                ${m.totalSends > 0 ? `
+                <p class="text-base sm:text-lg text-slate-200 mt-5">
+                  <span class="font-bold text-[#FACC15]">${m.flashRatePct}%</span> of your sends were first-go flashes.
+                </p>` : ''}
               </div>
             `;
           }
 
           // -----------------------------------------------------------------
-          // SLIDE 3: Hardest Climb in First Session -> Hardest Climb of the Year
+          // SLIDE 3: Then vs now: a route line from session one up to the year's best
           // -----------------------------------------------------------------
           else if (idx === 2) {
-            html = `
-              <div class="text-center anim-pop">
+            const first = m.firstSessionHardest; // hardest SENT in session one, or null
+            const best = m.yearHardest;          // hardest send of the year, or null
+            // Whole V-grades gained (only when both are V-grades)
+            const vNum = g => { const x = String(g || '').match(/^V(\d+)/i); return x ? parseInt(x[1], 10) : null; };
+            const fromV = first ? vNum(first.grade) : null, toV = best ? vNum(best.grade) : null;
+            const vGain = fromV !== null && toV !== null ? toV - fromV : null;
+            // Compare by grade weight, so Font grades work too. The year's best includes session one,
+            // so it can't be lower; "same" means session one already matched the year's top grade.
+            const sameScale = first && best && first.scale === best.scale;
+            const diff = sameScale ? best.weight - first.weight : null;
+
+            let headline, closing = '';
+            if (first && best && !sameScale) {
+              // e.g. session one was a sport route, your year is mostly boulders: no fair comparison
+              headline = 'Then vs now.';
+            } else if (!best) {
+              headline = 'No sends yet.';
+              closing = 'Log a send and your progress will show up here.';
+            } else if (!first) {
+              headline = `From zero to ${escapeHtml(best.grade)}.`;
+              closing = `Session one was all attempts. By the end of the year you'd sent ${escapeHtml(best.grade)}.`;
+            } else if (diff > 0) {
+              headline = "Look how far you've come.";
+              closing = vGain > 0
+                ? `That's ${vGain} ${vGain === 1 ? 'grade' : 'grades'} harder than session one.`
+                : "That's harder than anything you sent in session one.";
+            } else if (diff === 0 && m.totalSessions <= 1) {
+              headline = 'Strong start.';
+              closing = 'One session, one top grade. Come back next year and see how far you get.';
+            } else if (diff === 0 && best.key !== first.key) {
+              // Sent the same top grade again later in the year
+              headline = 'Rock solid.';
+              closing = 'Same top grade as session one. Well done on being consistent.';
+            } else if (diff === 0) {
+              // Nothing later matched the session-one send: the honest "it got harder" case, framed kindly
+              headline = 'Day one was your best.';
+              closing = `Nothing topped your session-one ${escapeHtml(best.grade)} this year. That's a high bar you set yourself.`;
+            } else {
+              headline = 'Then vs now.'; // can't happen with real data (see above)
+            }
+
+            const sentBit = best && best.sendDateStr !== '—' ? ` · sent ${escapeHtml(best.sendDateStr)}` : '';
+            html = !best ? `
+              <div class="anim-pop">
+                <p class="text-xs uppercase tracking-widest font-bold text-[#FF5E1A] mb-2">Then vs now</p>
+                <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-white mb-3">${headline}</h2>
+                <p class="text-base text-slate-300">${closing}</p>
+              </div>
+            ` : `
+              <div class="anim-pop">
                 <p class="text-xs uppercase tracking-widest font-bold text-[#FF5E1A] mb-2">
-                  Level Up
+                  Then vs now
                 </p>
-                <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mb-5">
-                  How far you pushed your limit
+                <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-white mb-6">
+                  ${headline}
                 </h2>
 
-                <div class="space-y-3">
-                  <!-- Start: Hardest Climb in First Session -->
-                  <div class="rounded-3xl bg-white/[0.07] border border-white/15 p-5">
-                    <div class="text-[11px] uppercase tracking-widest text-slate-400 font-bold">
-                      Hardest Climb in First Session
-                    </div>
-                    <div class="font-display text-4xl sm:text-5xl font-extrabold text-slate-200 mt-1">
-                      ${escapeHtml(m.firstSessionHardest.grade)}
-                    </div>
-                    <div class="font-display font-bold text-sm text-slate-300 mt-1 truncate">
-                      ${escapeHtml(m.firstSessionHardest.name)}
-                    </div>
+                <div class="relative pl-10">
+                  <!-- the route line -->
+                  <div class="absolute left-[11px] top-3 bottom-10 w-[3px] rounded-full bg-gradient-to-b from-white/25 to-[#FACC15]"></div>
+
+                  <!-- Then: hardest climb in session one -->
+                  <div class="relative mb-9">
+                    <span class="absolute -left-10 top-1 w-6 h-6 rounded-full border-[3px] border-white/40 bg-[#121212]"></span>
+                    <div class="text-xs uppercase tracking-widest text-slate-400 font-bold">Session one</div>
+                    ${first ? `
+                    <div class="flex items-baseline gap-3 mt-1 min-w-0">
+                      <span class="font-display text-5xl font-extrabold text-slate-300 leading-none shrink-0">${escapeHtml(first.grade)}</span>
+                      <span class="font-display text-base sm:text-lg font-bold text-slate-300 truncate">${escapeHtml(first.name)}</span>
+                    </div>` : `
+                    <div class="font-display text-2xl font-bold text-slate-400 mt-1">No sends yet</div>`}
                   </div>
 
-                  <!-- Animated Upward Progression Arrow -->
-                  <div id="prog-arrow" class="w-12 h-12 mx-auto rounded-full bg-gradient-to-b from-[#FF5E1A] to-[#FACC15] text-[#121212] flex items-center justify-center shadow-lg shadow-[#FF5E1A]/30 transition-transform duration-700">
-                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
-                    </svg>
-                  </div>
-
-                  <!-- End: Hardest Climb of the Year -->
-                  <div id="year-peak-box" class="opacity-0 scale-90 translate-y-3 transition-all duration-700 rounded-3xl bg-gradient-to-br from-[#FF5E1A]/30 via-[#F43F5E]/20 to-[#FACC15]/25 border-2 border-[#FACC15]/60 p-6 shadow-2xl">
-                    <span class="inline-block px-3 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-widest bg-[#FACC15] text-[#121212] mb-2">
-                      Hardest Climb of ${m.year}
-                    </span>
-                    <div class="font-display text-6xl sm:text-7xl font-extrabold text-[#FACC15] leading-none">
-                      ${escapeHtml(m.yearHardest.grade)}
-                    </div>
-                    <div class="font-display font-bold text-lg sm:text-xl text-white mt-2 truncate">
-                      ${escapeHtml(m.yearHardest.name)}
-                    </div>
-                    <div class="text-xs text-slate-300 mt-1">
-                      ${escapeHtml(m.yearHardest.gym)}${m.yearHardest.sendDateStr !== '—' ? ` • Sent ${escapeHtml(m.yearHardest.sendDateStr)}` : ''}
-                    </div>
+                  <!-- Now: hardest send of the year -->
+                  <div id="year-peak-box" class="relative opacity-0 translate-y-3 transition-all duration-700">
+                    <span class="absolute -left-10 top-2 w-6 h-6 rounded-full bg-[#FACC15]"></span>
+                    <div class="text-xs uppercase tracking-widest text-[#FACC15] font-bold">Hardest send of ${m.year}</div>
+                    <div class="font-display text-8xl sm:text-9xl font-extrabold text-[#FACC15] leading-none mt-1">${escapeHtml(best.grade)}</div>
+                    <div class="font-display text-xl sm:text-2xl font-bold text-white mt-2 truncate">${escapeHtml(best.name)}</div>
+                    <div class="text-sm text-slate-400 mt-1 truncate">${escapeHtml(best.gym)}${sentBit}</div>
                   </div>
                 </div>
+
+                ${closing ? `<p class="font-display font-bold text-lg sm:text-xl text-white mt-7">${closing}</p>` : ''}
               </div>
             `;
           }
 
           // -----------------------------------------------------------------
-          // SLIDE 4: Animated Stats of How Many Climbs Sent of Top 5 Grades
+          // SLIDE 4: Top grades: an open bar chart, no container
           // -----------------------------------------------------------------
           else if (idx === 3) {
             const maxSent = Math.max(1, ...m.top5Grades.map(g => g.count));
             const rowsHtml = m.top5Grades.map((row, i) => {
               const color = HOLD_COLORS[i % HOLD_COLORS.length];
-              const pct = Math.max(14, Math.round((row.count / maxSent) * 100));
+              const pct = Math.max(8, Math.round((row.count / maxSent) * 100));
               return `
-                <div class="py-2.5 border-b border-white/10 last:border-b-0 anim-slide-up" style="animation-delay: ${i * 0.09}s">
-                  <div class="flex items-center justify-between mb-1.5">
-                    <div class="flex items-center gap-2.5">
-                      <span class="font-display font-extrabold text-sm px-2.5 py-0.5 rounded-lg text-[#121212]" style="background: ${color.hex}">
-                        ${escapeHtml(row.grade)}
-                      </span>
-                      ${row.flashes > 0 ? `<span class="text-[11px] font-semibold text-[#FACC15]">⚡ ${row.flashes} ${row.flashes === 1 ? 'flash' : 'flashes'}</span>` : ''}
-                    </div>
-                    <div class="font-display font-extrabold text-base sm:text-lg text-white">
-                      <span data-grade-count="${row.count}">0</span>
-                      <span class="text-xs font-medium text-slate-400 ml-1">${row.count === 1 ? 'send' : 'sends'}</span>
-                    </div>
+                <div class="flex items-center gap-3 py-2 anim-slide-up" style="animation-delay: ${i * 0.09}s">
+                  <span class="w-16 shrink-0 font-display text-2xl sm:text-3xl font-extrabold" style="color: ${color.hex}">${escapeHtml(row.grade)}</span>
+                  <div class="flex-1 h-9 rounded-xl bg-white/[0.06] overflow-hidden">
+                    <div data-grade-bar="${pct}" class="h-full rounded-xl transition-all duration-1000 ease-out" style="width: 0%; background: ${color.hex};"></div>
                   </div>
-                  <div class="w-full h-3.5 rounded-full bg-white/10 overflow-hidden">
-                    <div
-                      data-grade-bar="${pct}"
-                      class="h-full rounded-full transition-all duration-1000 ease-out"
-                      style="width: 0%; background: ${color.hex};"
-                    ></div>
+                  <div class="w-20 shrink-0 text-right">
+                    <div class="font-display text-xl sm:text-2xl font-extrabold text-white leading-none"><span data-grade-count="${row.count}">0</span></div>
+                    <div class="text-[11px] text-slate-400 mt-1">${row.flashes > 0 ? `${row.flashes} flashed` : (row.count === 1 ? 'send' : 'sends')}</div>
                   </div>
                 </div>
               `;
@@ -1749,281 +2110,211 @@
 
             html = `
               <div class="anim-pop">
-                <p class="text-xs uppercase tracking-widest font-bold text-[#A855F7] mb-1">
-                  Send Breakdown
+                <p class="text-xs uppercase tracking-widest font-bold text-[#A855F7] mb-2">
+                  Top grades
                 </p>
-                <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mb-1">
-                  Your Top 5 Grades Sent
+                <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-white mb-1">
+                  Where your sends landed.
                 </h2>
-                <p class="text-xs sm:text-sm text-slate-300 mb-4">
-                  Unique problems topped across your highest grades
+                <p class="text-sm text-slate-300 mb-5">
+                  Your five hardest grades, and how many routes you sent at each.
                 </p>
-
-                <div class="rounded-3xl bg-white/[0.07] border border-white/15 backdrop-blur-xl px-5 py-2 shadow-2xl">
-                  ${rowsHtml}
-                </div>
+                ${rowsHtml || '<p class="font-display text-xl font-bold text-slate-300">No sends logged yet, so no grades to show.</p>'}
               </div>
             `;
           }
 
           // -----------------------------------------------------------------
-          // SLIDE 5: Peak Month, Favorite Day & Favorite Time
+          // SLIDE 5: Rhythm: the month name as the headline, then bars and one sentence
           // -----------------------------------------------------------------
           else if (idx === 4) {
             const maxMonth = Math.max(1, ...m.monthCounts);
             const barsHtml = m.monthCounts.map((cnt, mIdx) => {
-              const heightPct = Math.max(10, Math.round((cnt / maxMonth) * 100));
+              const heightPct = Math.max(6, Math.round((cnt / maxMonth) * 100));
               const isPeak = mIdx === m.peakMonthIdx && cnt > 0;
               return `
                 <div class="flex-1 flex flex-col items-center gap-1.5">
-                  <span class="text-[10px] font-bold ${isPeak ? 'text-[#FACC15]' : 'text-slate-400'}">${cnt || ''}</span>
-                  <div class="w-full h-24 flex items-end justify-center">
-                    <div
-                      class="w-full max-w-[18px] rounded-t-lg transition-all duration-700 ${isPeak ? 'bg-gradient-to-t from-[#FF5E1A] to-[#FACC15]' : 'bg-white/20'}"
-                      style="height: ${heightPct}%"
-                    ></div>
+                  <div class="w-full h-28 flex items-end justify-center">
+                    <div class="w-full max-w-[20px] rounded-t-md transition-all duration-700 ${isPeak ? 'bg-[#FACC15]' : 'bg-white/20'}" style="height: ${heightPct}%"></div>
                   </div>
-                  <span class="text-[10px] font-bold ${isPeak ? 'text-white' : 'text-slate-400'}">${SHORT_MONTHS[mIdx]}</span>
+                  <span class="text-[10px] font-bold ${isPeak ? 'text-[#FACC15]' : 'text-slate-500'}">${SHORT_MONTHS[mIdx].charAt(0)}</span>
                 </div>
               `;
             }).join('');
 
             html = `
               <div class="anim-pop">
-                <div class="mb-4">
-                  <p class="text-xs uppercase tracking-widest font-bold text-[#FACC15] mb-1">
-                    Your Climbing Rhythm
-                  </p>
-                  <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white">
-                    ${escapeHtml(m.peakMonthName)} was your peak month
-                  </h2>
-                  <p class="text-sm text-slate-300 mt-1">
-                    You logged <span class="font-bold text-white">${m.peakMonthSessions} ${m.peakMonthSessions === 1 ? 'session' : 'sessions'}</span> in ${escapeHtml(m.peakMonthName)}.
-                  </p>
+                <p class="text-xs uppercase tracking-widest font-bold text-[#FACC15] mb-2">
+                  When you climb
+                </p>
+                ${!m.peakMonthName ? `
+                <p class="font-display text-2xl font-bold text-white">No dated sessions in this export, so there's no rhythm to show.</p>
+                ` : `
+                <!-- Size scales with screen width so long months ("September") fit on a phone -->
+                <div class="font-display font-extrabold text-[#FACC15] leading-[0.9]" style="font-size: clamp(2.75rem, 13vw, 6rem);">
+                  ${escapeHtml(m.peakMonthName)}
+                </div>
+                <p class="font-display text-xl sm:text-2xl font-bold text-white mt-2">
+                  was your big month: ${m.peakMonthSessions} ${m.peakMonthSessions === 1 ? 'session' : 'sessions'}.
+                </p>
+
+                <div class="flex items-end justify-between gap-1.5 mt-7">
+                  ${barsHtml}
                 </div>
 
-                <!-- 12-Month Bar Chart -->
-                <div class="rounded-3xl bg-white/[0.07] border border-white/15 p-4 sm:p-5 mb-4">
-                  <div class="h-32 flex items-end justify-between gap-1.5 pt-4">
-                    ${barsHtml}
-                  </div>
-                </div>
-
-                <!-- Favorite Day & Favorite Time -->
-                <div class="grid grid-cols-2 gap-3">
-                  <div class="rounded-2xl bg-white/[0.07] border border-white/15 p-4">
-                    <div class="w-8 h-8 rounded-xl bg-[#38BDF8]/20 text-[#38BDF8] flex items-center justify-center mb-2">
-                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                      </svg>
-                    </div>
-                    <div class="text-[11px] uppercase tracking-wider text-slate-400">Favorite Day</div>
-                    <div class="font-display text-xl sm:text-2xl font-extrabold text-white mt-0.5">
-                      ${escapeHtml(m.favoriteDayName)}s
-                    </div>
-                  </div>
-
-                  <div class="rounded-2xl bg-white/[0.07] border border-white/15 p-4">
-                    <div class="w-8 h-8 rounded-xl bg-[#2DD4BF]/20 text-[#2DD4BF] flex items-center justify-center mb-2">
-                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                    </div>
-                    <div class="text-[11px] uppercase tracking-wider text-slate-400">Favorite Time</div>
-                    <div class="font-display text-lg sm:text-xl font-extrabold text-white mt-0.5">
-                      ${escapeHtml(m.peakHourWindow)}
-                    </div>
-                  </div>
-                </div>
+                <p class="font-display text-lg sm:text-xl font-bold text-white mt-7">
+                  Mostly <span class="text-[#FACC15]">${escapeHtml(m.favoriteDayName)}s</span>${m.peakHourWindow ? `,
+                  around <span class="text-[#FACC15]">${escapeHtml(m.peakHourWindow)}</span>` : ''}.
+                </p>`}
               </div>
             `;
           }
 
           // -----------------------------------------------------------------
-          // SLIDE 6: Longest Project Battle — Your Year's Nemesis
-          // Grade, Climb Name, Gym, Date of First Attempt, Date of Send, Attempts, Sessions
+          // SLIDE 6: Nemesis: a poster. Climb name big, attempts huge, one-line story
           // -----------------------------------------------------------------
           else if (idx === 5) {
             const nem = m.nemesis;
             html = `
               <div class="anim-pop">
-                <p class="text-xs uppercase tracking-widest font-bold text-[#F43F5E] mb-1">
-                  Longest Project Battle
+                <p class="text-xs uppercase tracking-widest font-bold text-[#F43F5E] mb-2">
+                  Your nemesis
                 </p>
-                <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mb-4">
-                  Your Year's Nemesis
+                <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-white mb-6">
+                  ${!nem ? 'Your toughest send.' : nem.attempts > 1 ? 'This one made you work.' : 'Nothing fought back.'}
                 </h2>
 
                 ${!nem ? `
                 <!-- Nothing sent yet: say so rather than show a made-up climb -->
-                <div class="rounded-3xl bg-gradient-to-br from-[#F43F5E]/20 via-[#FF5E1A]/15 to-[#A855F7]/15 border border-[#F43F5E]/40 p-6 shadow-2xl text-center">
-                  <div class="w-12 h-12 mx-auto rounded-2xl bg-[#F43F5E]/25 border border-[#F43F5E]/50 flex items-center justify-center text-[#F43F5E] mb-3">
-                    <div class="w-7 h-7">${HOLD_ICONS.Flag}</div>
-                  </div>
-                  <div class="font-display text-xl font-extrabold text-white">No nemesis yet</div>
-                  <p class="text-sm text-slate-300 mt-1">Once you send a climb that fought back, it'll show up here.</p>
-                </div>
+                <div class="font-display text-2xl font-extrabold text-white">No nemesis yet.</div>
+                <p class="text-base text-slate-300 mt-2">Once you send a climb that fought back, it'll show up here.</p>
                 ` : `
-                <div class="rounded-3xl bg-gradient-to-br from-[#F43F5E]/25 via-[#FF5E1A]/20 to-[#A855F7]/20 border border-[#F43F5E]/45 p-5 shadow-2xl">
-                  <!-- Header: Icon, Climb Name, Gym & Grade -->
-                  <div class="flex items-start justify-between gap-3 mb-4">
-                    <div class="flex items-center gap-3 min-w-0">
-                      <div class="w-12 h-12 rounded-2xl bg-[#F43F5E]/25 border border-[#F43F5E]/50 flex items-center justify-center text-[#F43F5E] shrink-0">
-                        <div class="w-7 h-7">${resolveHoldIcon(nem.primaryHold)}</div>
-                      </div>
-                      <div class="min-w-0">
-                        <div class="font-display text-xl sm:text-2xl font-extrabold text-white leading-tight truncate">
-                          ${escapeHtml(nem.name)}
-                        </div>
-                        <div class="text-xs text-slate-300 mt-1 truncate">
-                          📍 ${escapeHtml(nem.gym)}
-                        </div>
-                      </div>
-                    </div>
-                    <span class="font-display text-2xl font-extrabold px-3.5 py-1.5 rounded-2xl bg-[#FACC15] text-[#121212] shrink-0">
-                      ${escapeHtml(nem.grade)}
-                    </span>
-                  </div>
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="font-display text-xl font-extrabold px-3 py-1 rounded-xl bg-[#F43F5E] text-[#121212] shrink-0">${escapeHtml(nem.grade)}</span>
+                  <span class="text-sm text-slate-400 truncate">${escapeHtml(nem.gym)}</span>
+                </div>
+                <div class="font-display text-5xl sm:text-6xl font-extrabold text-white leading-[0.95] mt-3 break-words">
+                  ${escapeHtml(nem.name)}
+                </div>
 
-                  <!-- Attempts & Sessions Counters -->
-                  <div class="grid grid-cols-2 gap-2.5 mb-3">
-                    <div class="rounded-2xl bg-black/30 border border-white/10 p-3 text-center">
-                      <div class="font-display text-3xl font-extrabold text-[#FF5E1A]">${nem.attempts}</div>
-                      <div class="text-[11px] uppercase tracking-wider text-slate-300 font-bold">Attempts</div>
-                    </div>
-                    <div class="rounded-2xl bg-black/30 border border-white/10 p-3 text-center">
-                      <div class="font-display text-3xl font-extrabold text-[#38BDF8]">${nem.sessions}</div>
-                      <div class="text-[11px] uppercase tracking-wider text-slate-300 font-bold">${nem.sessions === 1 ? 'Session' : 'Sessions'}</div>
-                    </div>
-                  </div>
-
-                  <!-- First Attempt Date & Send Date -->
-                  <div class="rounded-2xl bg-black/25 border border-white/10 p-3.5 space-y-2 text-xs sm:text-sm">
-                    <div class="flex items-center justify-between">
-                      <span class="text-slate-400">First Attempt</span>
-                      <span class="font-display font-bold text-white">${escapeHtml(nem.firstAttemptDateStr)}</span>
-                    </div>
-                    <div class="flex items-center justify-between pt-2 border-t border-white/10">
-                      <span class="text-slate-400">Date of Send</span>
-                      <span class="font-display font-bold text-[#2DD4BF]">${escapeHtml(nem.sendDateStr)}</span>
-                    </div>
+                <div class="flex items-end gap-4 mt-7">
+                  <span class="font-display text-8xl sm:text-9xl font-extrabold text-[#F43F5E] leading-[0.85]">${nem.attempts}</span>
+                  <div class="pb-1">
+                    <div class="font-display text-2xl font-bold text-white leading-tight">${nem.attempts === 1 ? 'attempt' : 'attempts'}</div>
+                    <div class="text-base text-slate-400 font-semibold">across ${nem.sessions} ${nem.sessions === 1 ? 'session' : 'sessions'}</div>
                   </div>
                 </div>
+
+                <p class="font-display text-lg sm:text-xl font-bold text-white mt-7">
+                  ${nem.attempts === 1
+                    ? 'Every send went first go. This was the hardest of them.'
+                    : nem.sendDateStr === 'Date unknown'
+                      ? ''
+                      : nem.firstAttemptDateStr === nem.sendDateStr
+                        ? `First tried and sent on ${escapeHtml(nem.sendDateStr)}.`
+                        : `First tried ${escapeHtml(nem.firstAttemptDateStr)}. Sent ${escapeHtml(nem.sendDateStr)}.`}
+                </p>
                 `}
               </div>
             `;
           }
 
           // -----------------------------------------------------------------
-          // SLIDE 7: Top Five Hold Types
+          // SLIDE 7: Top holds: #1 featured large with its icon, the rest as a bar list
           // -----------------------------------------------------------------
           else if (idx === 6) {
-            const maxHold = Math.max(1, ...m.top5Holds.map(h => h.count));
-            const holdsHtml = m.top5Holds.map((h, i) => {
-              const color = HOLD_COLORS[i % HOLD_COLORS.length];
-              const pct = Math.max(18, Math.round((h.count / maxHold) * 100));
+            const top = m.top5Holds[0];
+            const rest = m.top5Holds.slice(1);
+            const topCount = Math.max(1, top ? top.count : 1);
+            const restHtml = rest.map((h, i) => {
+              const color = HOLD_COLORS[(i + 1) % HOLD_COLORS.length];
+              const pct = Math.max(8, Math.round((h.count / topCount) * 100));
               return `
-                <div class="py-2.5 border-b border-white/10 last:border-b-0 anim-slide-up" style="animation-delay: ${i * 0.08}s">
-                  <div class="flex items-center justify-between mb-1.5">
-                    <div class="flex items-center gap-3">
-                      <span class="font-display font-extrabold text-sm text-slate-400 w-4">${i + 1}</span>
-                      <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background: ${color.hex}25; color: ${color.hex}; border: 1px solid ${color.hex}50;">
-                        <div class="w-5 h-5">${resolveHoldIcon(h.name)}</div>
-                      </div>
-                      <span class="font-display font-bold text-base sm:text-lg text-white">${escapeHtml(h.name)}</span>
-                    </div>
-                    <span class="text-xs font-bold text-slate-300">${h.count} ${h.count === 1 ? 'climb' : 'climbs'}</span>
-                  </div>
-                  <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+                <div class="grid grid-cols-[6.5rem_1fr_3rem] items-center gap-3 py-2 anim-slide-up" style="animation-delay: ${0.15 + i * 0.08}s">
+                  <span class="font-display text-lg font-bold text-white truncate">${escapeHtml(h.name)}</span>
+                  <div class="h-3 rounded-full bg-white/[0.08] overflow-hidden">
                     <div data-rank-bar="${pct}" class="h-full rounded-full transition-all duration-700" style="width: 0%; background: ${color.hex};"></div>
                   </div>
+                  <span class="font-display text-lg font-extrabold text-right" style="color: ${color.hex}">${h.count}</span>
                 </div>
               `;
             }).join('');
 
             html = `
               <div class="anim-pop">
-                <p class="text-xs uppercase tracking-widest font-bold text-[#FF5E1A] mb-1">
-                  Grip DNA
+                <p class="text-xs uppercase tracking-widest font-bold text-[#FF5E1A] mb-2">
+                  Top holds
                 </p>
-                <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mb-4">
-                  Top Five Hold Types
+                <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-white mb-5">
+                  ${top ? `You're a ${escapeHtml(top.name.toLowerCase())} person.` : 'Your holds.'}
                 </h2>
 
-                <div class="rounded-3xl bg-white/[0.07] border border-white/15 backdrop-blur-xl px-5 py-2 shadow-2xl">
-                  ${holdsHtml}
-                </div>
+                ${top ? `
+                <div class="flex items-center gap-5 mb-6">
+                  <div class="w-20 h-20 sm:w-24 sm:h-24 text-[#FF5E1A] shrink-0">${resolveHoldIcon(top.name)}</div>
+                  <div>
+                    <div class="font-display text-5xl sm:text-6xl font-extrabold text-white leading-none">${escapeHtml(top.name)}</div>
+                    <div class="text-base text-slate-400 font-semibold mt-1.5">on ${top.count} ${top.count === 1 ? 'climb' : 'climbs'} you tried</div>
+                  </div>
+                </div>` : ''}
+
+                ${top ? restHtml : '<p class="font-display text-xl font-bold text-slate-300">This export has no hold info for your climbs.</p>'}
               </div>
             `;
           }
 
           // -----------------------------------------------------------------
-          // SLIDE 8: Top Five Climb Styles
+          // SLIDE 8: Top styles: a cloud of tags, sized by rank
           // -----------------------------------------------------------------
           else if (idx === 7) {
-            const maxStyle = Math.max(1, ...m.top5Styles.map(s => s.count));
-            const stylesHtml = m.top5Styles.map((st, i) => {
+            const top = m.top5Styles[0];
+            const sizes = [
+              'text-2xl sm:text-3xl px-5 py-3 gap-3', 'text-xl sm:text-2xl px-4 py-2.5 gap-2.5',
+              'text-lg sm:text-xl px-4 py-2 gap-2', 'text-base sm:text-lg px-3.5 py-2 gap-2', 'text-base px-3.5 py-2 gap-2'
+            ];
+            const iconSizes = ['w-8 h-8', 'w-7 h-7', 'w-6 h-6', 'w-5 h-5', 'w-5 h-5'];
+            const tagsHtml = m.top5Styles.map((st, i) => {
               const color = HOLD_COLORS[(i + 1) % HOLD_COLORS.length];
-              const pct = Math.max(18, Math.round((st.count / maxStyle) * 100));
               return `
-                <div class="py-2.5 border-b border-white/10 last:border-b-0 anim-slide-up" style="animation-delay: ${i * 0.08}s">
-                  <div class="flex items-center justify-between mb-1.5">
-                    <div class="flex items-center gap-3">
-                      <span class="font-display font-extrabold text-sm text-slate-400 w-4">${i + 1}</span>
-                      <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background: ${color.hex}25; color: ${color.hex}; border: 1px solid ${color.hex}50;">
-                        <div class="w-5 h-5">${resolveStyleIcon(st.name)}</div>
-                      </div>
-                      <span class="font-display font-bold text-base sm:text-lg text-white">${escapeHtml(st.name)}</span>
-                    </div>
-                    <span class="text-xs font-bold text-slate-300">${st.count} ${st.count === 1 ? 'climb' : 'climbs'}</span>
-                  </div>
-                  <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
-                    <div data-rank-bar="${pct}" class="h-full rounded-full transition-all duration-700" style="width: 0%; background: ${color.hex};"></div>
-                  </div>
-                </div>
+                <span class="inline-flex items-center rounded-full border-2 font-display font-extrabold anim-slide-up ${sizes[i] || sizes[4]}" style="border-color: ${color.hex}; animation-delay: ${i * 0.08}s">
+                  <span class="${iconSizes[i] || iconSizes[4]} shrink-0" style="color: ${color.hex}">${resolveStyleIcon(st.name)}</span>
+                  <span class="text-white">${escapeHtml(st.name)}</span>
+                  <span style="color: ${color.hex}">${st.count}</span>
+                </span>
               `;
             }).join('');
 
             html = `
               <div class="anim-pop">
-                <p class="text-xs uppercase tracking-widest font-bold text-[#38BDF8] mb-1">
-                  Movement & Angles
+                <p class="text-xs uppercase tracking-widest font-bold text-[#38BDF8] mb-2">
+                  Top styles
                 </p>
-                <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mb-4">
-                  Top Five Climb Styles
+                <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-white mb-1">
+                  ${top ? `Your style: ${escapeHtml(top.name.toLowerCase())}.` : 'Your styles.'}
                 </h2>
-
-                <div class="rounded-3xl bg-white/[0.07] border border-white/15 backdrop-blur-xl px-5 py-2 shadow-2xl">
-                  ${stylesHtml}
-                </div>
+                <p class="text-sm text-slate-300 mb-6">The wall angles and moves you met most, by number of climbs.</p>
+                ${top ? `
+                <div class="flex flex-wrap items-center gap-3">
+                  ${tagsHtml}
+                </div>` : '<p class="font-display text-xl font-bold text-slate-300">This export has no style info for your climbs.</p>'}
               </div>
             `;
           }
 
           // -----------------------------------------------------------------
-          // SLIDE 9: Amount of Different Gyms Visited + Top 3 Gyms with Sessions
+          // SLIDE 9: Gyms: a big count, then a plain list
           // -----------------------------------------------------------------
           else if (idx === 8) {
-            const top3Html = m.top3Gyms.map((g, i) => {
-              const color = HOLD_COLORS[i % HOLD_COLORS.length];
-              const pct = Math.max(14, Math.round((g.sessions / m.totalSessions) * 100));
-              const badge = i === 0 ? '🏠 #1' : `#${i + 1}`;
+            const listHtml = m.top3Gyms.map((g, i) => {
+              const color = HOLD_COLORS[(i + 4) % HOLD_COLORS.length];
+              const pct = Math.max(8, Math.round((g.sessions / Math.max(1, m.totalSessions)) * 100));
               return `
-                <div class="py-3 border-b border-white/10 last:border-b-0 anim-slide-up" style="animation-delay: ${i * 0.1}s">
-                  <div class="flex items-center justify-between gap-2 mb-1.5">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                      <span class="text-xs font-extrabold px-2 py-0.5 rounded-full text-[#121212] shrink-0" style="background: ${color.hex}">
-                        ${badge}
-                      </span>
-                      <span class="font-display font-bold text-sm sm:text-base text-white truncate">
-                        ${escapeHtml(g.name)}
-                      </span>
-                    </div>
-                    <span class="font-display font-extrabold text-sm sm:text-base shrink-0" style="color: ${color.hex}">
-                      ${g.sessions} ${g.sessions === 1 ? 'session' : 'sessions'}
-                    </span>
+                <div class="py-3 border-b border-white/10 last:border-b-0 anim-slide-up" style="animation-delay: ${0.1 + i * 0.1}s">
+                  <div class="flex items-baseline justify-between gap-3">
+                    <span class="font-display text-lg sm:text-xl font-bold text-white">${escapeHtml(g.name)}</span>
+                    <span class="font-display text-lg sm:text-xl font-extrabold shrink-0" style="color: ${color.hex}">${g.sessions}</span>
                   </div>
-                  <div class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden">
+                  <div class="h-1.5 rounded-full bg-white/[0.08] mt-2 overflow-hidden">
                     <div data-rank-bar="${pct}" class="h-full rounded-full transition-all duration-700" style="width: 0%; background: ${color.hex};"></div>
                   </div>
                 </div>
@@ -2033,26 +2324,20 @@
             html = `
               <div class="anim-pop">
                 <p class="text-xs uppercase tracking-widest font-bold text-[#2DD4BF] mb-2">
-                  Venues & Walls
+                  Your gyms
                 </p>
+                <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-white mb-5">
+                  ${m.top3Gyms[0] ? `${escapeHtml(m.top3Gyms[0].name)} is ${m.gymsVisitedCount === 1 ? 'home' : 'basically home'}.` : 'Where you climbed.'}
+                </h2>
 
-                <!-- Different Gyms Visited Hero -->
-                <div class="rounded-3xl bg-gradient-to-br from-[#2DD4BF]/25 via-[#38BDF8]/15 to-[#A855F7]/20 border border-[#2DD4BF]/45 p-5 mb-4 text-center shadow-2xl">
-                  <div class="font-display text-5xl sm:text-6xl font-extrabold text-white leading-none">
-                    ${m.gymsVisitedCount}
-                  </div>
-                  <div class="font-display font-bold text-base sm:text-lg text-[#2DD4BF] mt-1.5">
-                    Different ${m.gymsVisitedCount === 1 ? 'Gym' : 'Gyms'} Visited in ${m.year}
-                  </div>
+                <div class="flex items-baseline gap-3 mb-4">
+                  <span class="font-display text-7xl sm:text-8xl font-extrabold text-[#2DD4BF] leading-none">${m.gymsVisitedCount}</span>
+                  <span class="font-display text-xl sm:text-2xl font-bold text-white">${m.gymsVisitedCount === 1 ? 'gym' : 'gyms'} in ${m.year}</span>
                 </div>
 
-                <!-- Top 3 Gyms -->
-                <div class="rounded-3xl bg-white/[0.07] border border-white/15 backdrop-blur-xl px-5 py-2 shadow-2xl">
-                  <div class="text-[11px] uppercase tracking-widest font-bold text-slate-400 pt-2">
-                    Top ${m.top3Gyms.length} Gyms by Sessions
-                  </div>
-                  ${top3Html}
-                </div>
+                ${listHtml ? `
+                <div class="text-xs uppercase tracking-widest font-bold text-slate-400 mt-2">Sessions at each</div>
+                ${listHtml}` : ''}
               </div>
             `;
           }
@@ -2062,41 +2347,45 @@
           // -----------------------------------------------------------------
           else if (idx === 9) {
             const best = bestGrade(m);
+            const gym = m.top3Gyms[0];
             html = `
-              <div class="anim-pop tilt-card-wrapper">
-                <div id="wrapped-poster-card" class="tilt-card rounded-3xl bg-gradient-to-br from-[#1C1C22] via-[#151519] to-[#1E1B24] border border-white/20 p-5 sm:p-6 shadow-2xl">
+              <div class="anim-pop">
+                <div>
                   <div class="flex items-center justify-between mb-3">
                     <span class="text-[11px] font-extrabold uppercase tracking-widest text-[#FACC15]">
                       Griptonite Wrapped
                     </span>
-                    <span class="font-display font-extrabold text-sm px-2.5 py-0.5 rounded-full bg-white/10 text-white">
-                      ${m.year}
-                    </span>
+                    <div class="flex items-center gap-2">
+                      ${state.isDemo ? `<span class="hidden sm:inline-block whitespace-nowrap text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full bg-[#F43F5E]/20 text-[#FDA4AF] border border-dashed border-[#F43F5E]/60">Demo data</span>` : ''}
+                      <span class="font-display font-extrabold text-sm px-2.5 py-0.5 rounded-full bg-white/10 text-white">
+                        ${m.year}
+                      </span>
+                    </div>
                   </div>
 
-                  <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mb-4">
-                    Your Climbs <span class="text-[#38BDF8]">${m.year}</span>
+                  <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white ${state.isDemo ? 'mb-1' : 'mb-4'}">
+                    Your <span class="text-[#38BDF8]">${m.year}</span> on the wall
                   </h2>
+                  ${state.isDemo ? `<p class="text-xs text-[#FDA4AF] mb-3">Sample climbs for demo mode, not a real climber's year.</p>` : ''}
 
-                  <!-- Hero: the year's effort. Sessions and sends are the headline numbers. -->
-                  <div class="rounded-2xl bg-gradient-to-br from-[#2DD4BF]/20 via-[#38BDF8]/15 to-[#A855F7]/15 border border-[#38BDF8]/35 p-4 sm:p-5 mb-3 grid grid-cols-2 gap-3">
-                    <div>
+                  <!-- Hero: sessions | unique sends, split by a line instead of sitting in a box -->
+                  <div class="grid grid-cols-2 border-y border-white/15 py-4">
+                    <div class="pr-4">
                       <div class="font-display text-6xl sm:text-7xl font-extrabold text-[#2DD4BF] leading-none tabular-nums">${m.totalSessions}</div>
                       <div class="text-xs sm:text-sm uppercase tracking-widest text-slate-200 font-bold mt-2">${m.totalSessions === 1 ? 'Session' : 'Sessions'}</div>
                     </div>
-                    <div class="border-l border-white/15 pl-4">
+                    <div class="pl-4 border-l border-white/15">
                       <div class="font-display text-6xl sm:text-7xl font-extrabold text-[#38BDF8] leading-none tabular-nums">${m.totalSends}</div>
-                      <div class="text-xs sm:text-sm uppercase tracking-widest text-slate-200 font-bold mt-2">${m.totalSends === 1 ? 'Send' : 'Sends'}</div>
+                      <div class="text-xs sm:text-sm uppercase tracking-widest text-slate-200 font-bold mt-2">${m.totalSends === 1 ? 'Unique send' : 'Unique sends'}</div>
                       <div class="text-[11px] sm:text-xs text-slate-400 mt-0.5">from ${m.totalAttempts} ${m.totalAttempts === 1 ? 'attempt' : 'attempts'}</div>
                     </div>
                   </div>
 
-                  <!-- Four equal tiles: nothing here outranks the rest -->
-                  <div class="grid grid-cols-2 gap-2.5 mb-4">
+                  <!-- Four stats in a 2×2 grid, split by lines: vertical between columns, horizontal between rows -->
+                  <div class="grid grid-cols-2 mb-4">
                     <!-- Best grade -->
-                    <div class="rounded-2xl bg-white/[0.06] p-3.5 border border-white/10 min-w-0">
+                    <div class="py-4 pr-4 border-b border-white/10 min-w-0">
                       <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Best Grade</div>
-                      <!-- Grade is the big element; when it was sent sits beside it -->
                       <div class="flex items-end gap-2.5 mt-1.5 min-w-0">
                         <div class="font-display text-4xl sm:text-5xl font-extrabold text-[#FACC15] leading-none shrink-0">${escapeHtml(best.grade)}</div>
                         <div class="min-w-0 pb-0.5">
@@ -2109,7 +2398,7 @@
                     </div>
 
                     <!-- #1 hold & style -->
-                    <div class="rounded-2xl bg-white/[0.06] p-3.5 border border-white/10 min-w-0">
+                    <div class="py-4 pl-4 border-b border-l border-white/10 min-w-0">
                       <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">#1 Hold & Style</div>
                       <div class="flex items-center gap-2 mt-1.5 min-w-0">
                         <div class="w-5 h-5 text-[#A855F7] shrink-0">${resolveHoldIcon(m.top5Holds[0]?.name)}</div>
@@ -2122,64 +2411,28 @@
                     </div>
 
                     <!-- Peak month -->
-                    <div class="rounded-2xl bg-white/[0.06] p-3.5 border border-white/10 min-w-0">
+                    <div class="py-4 pr-4 min-w-0">
                       <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Peak Month</div>
-                      <div class="font-display text-xl sm:text-2xl font-extrabold text-[#FF8A50] mt-1.5 leading-tight truncate">${escapeHtml(m.peakMonthName)}</div>
-                      <div class="text-xs sm:text-sm font-semibold text-slate-300 mt-0.5">${m.peakMonthSessions} ${m.peakMonthSessions === 1 ? 'session' : 'sessions'}</div>
+                      <div class="font-display text-xl sm:text-2xl font-extrabold text-[#FF8A50] mt-1.5 leading-tight truncate">${escapeHtml(m.peakMonthName || '—')}</div>
+                      <div class="text-xs sm:text-sm font-semibold text-slate-300 mt-0.5">${m.peakMonthName ? `${m.peakMonthSessions} ${m.peakMonthSessions === 1 ? 'session' : 'sessions'}` : 'no dates'}</div>
                     </div>
 
                     <!-- #1 gym -->
-                    <div class="rounded-2xl bg-white/[0.06] p-3.5 border border-white/10 min-w-0">
+                    <div class="py-4 pl-4 border-l border-white/10 min-w-0">
                       <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">#1 Gym</div>
-                      <div class="font-display text-base sm:text-lg font-extrabold text-[#2DD4BF] mt-1.5 leading-tight line-clamp-3 sm:line-clamp-2">${escapeHtml(m.top3Gyms[0]?.name || 'Home Climbing Wall')}</div>
-                      <div class="text-xs sm:text-sm font-semibold text-slate-300 mt-0.5">${m.top3Gyms[0]?.sessions ?? 0} ${(m.top3Gyms[0]?.sessions ?? 0) === 1 ? 'session' : 'sessions'}</div>
+                      <div class="font-display text-base sm:text-lg font-extrabold text-[#2DD4BF] mt-1.5 leading-tight line-clamp-3 sm:line-clamp-2">${escapeHtml(gym?.name || 'Unknown gym')}</div>
+                      <div class="text-xs sm:text-sm font-semibold text-slate-300 mt-0.5">${gym?.sessions ?? 0} ${(gym?.sessions ?? 0) === 1 ? 'session' : 'sessions'}</div>
                     </div>
                   </div>
 
-                  <!-- Action Buttons -->
-                  <div class="grid grid-cols-2 gap-2.5">
-                    <button
-                      type="button"
-                      id="download-png-btn"
-                      class="py-3 px-4 rounded-full bg-white text-[#121212] hover:bg-[#38BDF8] font-display font-bold text-xs sm:text-sm transition active:scale-95 cursor-pointer"
-                    >
-                      Download PNG
-                    </button>
-                    <button
-                      type="button"
-                      id="copy-summary-btn"
-                      class="py-3 px-4 rounded-full bg-white/12 hover:bg-white/20 text-white border border-white/20 font-display font-bold text-xs sm:text-sm transition active:scale-95 cursor-pointer"
-                    >
-                      Copy Summary
-                    </button>
-                  </div>
-                  <p class="mt-3 text-center text-[10px] text-slate-500">Unofficial fan project · not affiliated with Griptonite</p>
+                  <!-- Hidden in shared images, whose frame already carries this line -->
+                  <p class="hide-in-capture text-center text-[10px] text-slate-500">Unofficial fan project · not affiliated with Griptonite</p>
                 </div>
               </div>
             `;
           }
 
           els.slideViewport.innerHTML = html;
-
-          if (idx === 9) {
-            const dlBtn = document.getElementById('download-png-btn');
-            const cpBtn = document.getElementById('copy-summary-btn');
-            if (dlBtn) dlBtn.addEventListener('click', generatePosterPNG);
-            if (cpBtn) cpBtn.addEventListener('click', () => {
-              const best = bestGrade(m);
-              const plural = (n, word) => `${n} ${n === 1 ? word : word + 's'}`;
-              const summary = [
-                `🧗 Griptonite Wrapped ${m.year}`,
-                `• Total Sessions: ${m.totalSessions}`,
-                `• Total Sends: ${m.totalSends} (from ${plural(m.totalAttempts, 'attempt')})`,
-                `• Best Grade: ${best.grade}${best.sub ? ` (${best.sub})` : ''}`,
-                `• #1 Hold: ${m.top5Holds[0]?.name} | #1 Style: ${m.top5Styles[0]?.name}`,
-                `• Peak Month: ${m.peakMonthName} (${plural(m.peakMonthSessions, 'session')})`,
-                `• #1 Gym: ${m.top3Gyms[0]?.name} — ${plural(m.top3Gyms[0]?.sessions ?? 0, 'session')}`
-              ].join('\n');
-              copyTextFallback(summary);
-            });
-          }
 
           updateProgressUI();
           runSlideAnimations(idx);
@@ -2192,6 +2445,14 @@
           state.metrics = computeMetrics(rawData, yearOverride);
           state.currentSlide = 0;
           state.slideElapsed = 0;
+
+          // Demo badge in the top bar: visible on every slide while sample data is shown
+          const demoBadge = document.getElementById('demo-badge');
+          if (demoBadge) demoBadge.classList.toggle('hidden', !state.isDemo);
+          // Header shows the year actually being wrapped (it was hard-coded to 2026)
+          const yearLabel = document.getElementById('story-year-label');
+          if (yearLabel) yearLabel.textContent = `GRIPTONITE WRAPPED ${state.metrics.year}`;
+          document.title = `Griptonite Wrapped ${state.metrics.year}`;
 
           // Populate year dropdown if multiple years exist
           if (state.metrics.availableYears.length > 1) {
@@ -2212,6 +2473,7 @@
         function goToSlide(idx) {
           if (idx < 0) idx = 0;
           if (idx >= state.totalSlides) idx = 0; // Replay from start
+          document.getElementById('share-menu')?.classList.add('hidden'); // a new slide closes the share menu
           state.currentSlide = idx;
           state.slideElapsed = 0;
           renderSlide(idx);
@@ -2273,6 +2535,15 @@
               competitions: []
             };
 
+            // A clear message naming the file, instead of a raw "Unexpected token" error
+            const parseJson = (fileName, text) => {
+              try {
+                return JSON.parse(text.replace(/^﻿/, ''));
+              } catch (e) {
+                throw new Error(`"${fileName.split('/').pop()}" isn't valid JSON, so it couldn't be read. Try exporting again from Griptonite.`);
+              }
+            };
+
             const ingestJsonObject = (fileName, parsed) => {
               const lower = fileName.toLowerCase();
               const arr = Array.isArray(parsed)
@@ -2308,32 +2579,27 @@
                 for (const entryName of entries) {
                   const entry = zip.files[entryName];
                   if (entry.dir || !entryName.toLowerCase().endsWith('.json')) continue;
+                  if (entryName.includes('__MACOSX/')) continue; // macOS zip junk
                   const text = await entry.async('string');
                   if (!text.trim()) continue;
-                  const parsed = JSON.parse(text);
-                  ingestJsonObject(entryName, parsed);
+                  ingestJsonObject(entryName, parseJson(entryName, text));
                 }
               } else if (fname.endsWith('.json') || file.type.includes('json')) {
                 const text = await file.text();
                 if (!text.trim()) continue;
-                const parsed = JSON.parse(text);
-                ingestJsonObject(file.name, parsed);
+                ingestJsonObject(file.name, parseJson(file.name, text));
               } else {
                 throw new Error(`Unsupported file "${file.name}". Please select a .zip or .json Griptonite export.`);
               }
             }
 
-            if (
-              combined.sessions.length === 0 &&
-              combined.attempts.length === 0 &&
-              combined.routes.length === 0 &&
-              combined.projects.length === 0
-            ) {
-              throw new Error('No climbing sessions or attempts were found in the uploaded file(s). Make sure you exported JSON format from Griptonite.');
+            // Routes or projects alone aren't a climbing year: need attempts or sessions
+            if (combined.sessions.length === 0 && combined.attempts.length === 0) {
+              throw new Error('No climbing sessions or attempts were found in the uploaded file(s). Upload the full Griptonite export .zip (it includes attempts.json and sessions.json).');
             }
 
             showStatus(`Loaded ${combined.sessions.length} sessions & ${combined.attempts.length} attempts!`);
-            setTimeout(() => startStory(combined), 250);
+            setTimeout(() => { state.isDemo = false; startStory(combined); }, 250);
           } catch (err) {
             console.error('Upload parse error:', err);
             showStatus(err.message || 'Could not read export file. Please verify it is a valid Griptonite JSON/ZIP export.', true);
@@ -2378,6 +2644,7 @@
         els.demoBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           const demo = buildDemoData();
+          state.isDemo = true;
           startStory(demo, 2026);
         });
 
@@ -2392,6 +2659,7 @@
           clearInterval(state.progressTick);
           els.storyScreen.classList.add('hidden');
           els.landingScreen.classList.remove('hidden');
+          renderHolds('landing', '#FF5E1A');
         });
 
         els.autoplayBtn.addEventListener('click', () => {
@@ -2403,16 +2671,42 @@
 
         els.prevBtn.addEventListener('click', prevSlide);
         els.nextBtn.addEventListener('click', nextSlide);
-        els.tapPrev.addEventListener('click', prevSlide);
-        els.tapNext.addEventListener('click', nextSlide);
+        // Story-style taps anywhere on the slide: left third goes back, the rest goes forward.
+        // Taps on the header, footer and any button or link keep doing their own thing.
+        document.getElementById('story-screen').addEventListener('click', (e) => {
+          // While the share menu is open, a tap anywhere else just closes it
+          if (isShareMenuOpen() && !e.target.closest('#share-menu, #share-story-btn')) { closeShareMenu(); return; }
+          if (e.target.closest('button, a, input, label, select, textarea, header, footer')) return;
+          if (e.clientX < window.innerWidth / 3) prevSlide();
+          else if (state.currentSlide < state.totalSlides - 1) nextSlide(); // the last slide stays put; Replay restarts
 
+        });
+
+        // Shares the slide currently on screen (the summary slide shares the poster)
+        // The share button opens a small menu: the framed story image, or a transparent overlay
+        const shareMenu = document.getElementById('share-menu');
+        const isShareMenuOpen = () => !shareMenu.classList.contains('hidden');
+        function closeShareMenu() {
+          shareMenu.classList.add('hidden');
+          els.shareStoryBtn.setAttribute('aria-expanded', 'false');
+        }
         els.shareStoryBtn.addEventListener('click', () => {
-          goToSlide(9);
-          setTimeout(generatePosterPNG, 350);
+          const open = !isShareMenuOpen();
+          shareMenu.classList.toggle('hidden', !open);
+          els.shareStoryBtn.setAttribute('aria-expanded', String(open));
+          // Pause auto-advance while choosing, so the slide doesn't change under the menu
+          if (open && state.autoPlay) { state.autoPlay = false; updateAutoIcon(); resetAutoTimer(); }
+        });
+        shareMenu.addEventListener('click', (e) => {
+          const item = e.target.closest('[data-share]');
+          if (!item) return;
+          closeShareMenu();
+          shareCurrentSlide(item.dataset.share === 'overlay');
         });
 
         document.addEventListener('keydown', (e) => {
           if (els.storyScreen.classList.contains('hidden')) return;
+          if (isShareMenuOpen()) { if (e.key === 'Escape') closeShareMenu(); return; } // Escape closes the menu, not the story
           if (e.key === 'ArrowRight' || e.key === ' ') {
             e.preventDefault();
             nextSlide();
@@ -2425,6 +2719,7 @@
         });
 
         updateAutoIcon();
+        renderHolds('landing', '#FF5E1A');
       } catch (fatalErr) {
         console.error('Initialization error:', fatalErr);
         const banner = document.getElementById('status-banner');
